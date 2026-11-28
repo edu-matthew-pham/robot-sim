@@ -233,6 +233,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
         pre.textContent =
             [...seen.entries()].map(([k, n]) => `${k} × ${n}`).join("\n") +
             "\nbeat gaps (ms): " + BeatBar.gaps.join(" ") +
+            "\nradio program: " + crew!.onlyWhenActive +
             (last.length ? "\n--- errors:\n" + last.join("\n") : "")
     }, 500)
 }
