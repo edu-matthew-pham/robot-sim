@@ -112,7 +112,12 @@ export function init(opts: EditorOptions) {
                 break
             }
             case "workspaceloaded": {
-                if (current) send({ action: "openheader", headerId: current.header.id })
+                if (current) {
+                    send({ action: "openheader", headerId: current.header.id })
+                    // a new project has no main.blocks yet, so MakeCode opens it as
+                    // JavaScript; ask for blocks once it has loaded
+                    setTimeout(() => send({ action: "switchblocks" }), 1500)
+                }
                 if (msg.response) reply(msg, {})
                 break
             }
