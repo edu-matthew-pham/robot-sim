@@ -15,16 +15,17 @@ export type RobotState = Protocol.robot.robots.RobotSimStateMessage & {
 export type BridgeOptions = {
     /**
      * Called with every robot state message. frameIndex says which micro:bit
-     * sent it: 0 is the first board, 1 the second (MakeCode adds it for radio).
+     * sent it: 0 is the first board, 1 the second (robotsim adds it for radio).
      */
     onState: (state: RobotState, frameIndex: number) => void
     /** Called when a new program run starts */
     onRestart?: () => void
     /**
-     * Only messages from this window are used. The editor runs its own hidden
-     * copy of the program, which must not drive the stage too.
+     * Which of our micro:bits a message came from (0, 1), or -1 to ignore it.
+     * The editor runs its own hidden copy of the program, which must not drive
+     * the stage too.
      */
-    source?: () => Window | null | undefined
+    board: (source: MessageEventSource | null) => number
 }
 
 let currRunId: string | undefined
@@ -33,11 +34,12 @@ export function init(opts: BridgeOptions) {
     window.addEventListener("message", (ev) => {
         const data = ev.data
         if (data?.type !== "messagepacket" || data.channel !== "robot") return
-        if (opts.source && ev.source !== opts.source()) return
+        const board = opts.board(ev.source)
+        if (board < 0) return
         try {
             const msg = JSON.parse(new TextDecoder().decode(new Uint8Array(data.data)))
             if (msg?.type !== "state") return
-            const frameIndex = Math.max(0, (data.srcFrameIndex as number) ?? 0)
+            const frameIndex = board
             // A new run id from the first micro:bit means the program restarted
             if (frameIndex === 0 && currRunId !== msg.id) {
                 currRunId = msg.id

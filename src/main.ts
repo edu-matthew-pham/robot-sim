@@ -1,5 +1,6 @@
 import { Simulation } from "./engine/sim"
 import * as BeatBar from "./beatbar"
+import * as Radio from "./radio"
 import { Vec2 } from "./engine/types/vec2"
 import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
@@ -37,6 +38,10 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const app = $("app")
 const stageEl = $("stage")
 const microbit = $<HTMLIFrameElement>("microbit")
+const microbit2 = $<HTMLIFrameElement>("microbit2") // second board, for radio programs
+const boards = [microbit, microbit2]
+/** Which board a message came from: 0, 1, or -1 for neither */
+const boardOf = (w: MessageEventSource | null) => boards.findIndex((b) => b.contentWindow === w)
 const editor = $<HTMLIFrameElement>("editor")
 const statusEl = $("status")
 const logEl = $("log")
@@ -104,10 +109,12 @@ document.addEventListener("keydown", (e) => {
 // --- Crew: robots, copies and their settings ---------------------------------------
 
 const microbitWindows = () => {
-    const w = microbit.contentWindow
-    if (!w) return []
     const list: Window[] = []
-    for (let i = 0; i < w.frames.length; i++) list.push(w.frames[i])
+    for (const b of boards) {
+        const w = b.contentWindow
+        if (!w) continue
+        for (let i = 0; i < w.frames.length; i++) list.push(w.frames[i])
+    }
     return list
 }
 const sensorReadings = new Map<number, { line: number[]; distance: number }>()
@@ -210,7 +217,8 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     const last: string[] = []
     window.addEventListener("message", (ev) => {
         const d = ev.data
-        const from = ev.source === microbit.contentWindow ? "run" : ev.source === editor.contentWindow ? "editor" : "other"
+        const b = boardOf(ev.source)
+        const from = b >= 0 ? `run${b + 1}` : ev.source === editor.contentWindow ? "editor" : "other"
         const key = `${from} ${d?.type ?? typeof d}${d?.channel ? ":" + d.channel : ""}${d?.action ? ":" + d.action : ""}${d?.subtype ? ":" + d.subtype : ""}`
         seen.set(key, (seen.get(key) ?? 0) + 1)
         if (d?.type !== "messagepacket" && d && typeof d === "object" && /error|exception|fail|diagnos/i.test(JSON.stringify(d).slice(0, 2000)))
@@ -233,7 +241,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
 
 BeatBar.init($("beat-bar"))
 window.addEventListener("message", (ev) => {
-    if (ev.source !== microbit.contentWindow) return
+    if (boardOf(ev.source) < 0) return
     const d = ev.data
     if (d?.type !== "messagepacket" || d.channel !== "dance") return
     try {
@@ -247,7 +255,7 @@ window.addEventListener("message", (ev) => {
 
 let messages = 0
 MakeCode.init({
-    source: () => microbit.contentWindow,
+    board: boardOf,
     onRestart: () => {
         resetStage()
         BeatBar.reset()
@@ -305,12 +313,15 @@ function sensorText(r: { line: number[]; distance: number } | undefined, used: n
 let current: Editor.ProjectFiles | undefined // latest program from the editor
 let stopped = false
 let lastSent = ""
-let toRun: Editor.ProjectFiles | undefined // sent once the run page has (re)loaded
+let toRun: (Editor.ProjectFiles | undefined)[] = [] // per board, sent once its run page has (re)loaded
+
+Radio.init(() => boards)
 
 /**
- * Runs a program on our micro:bit. The run page is reloaded every time: sending
+ * Runs a program on our micro:bit(s). The run page is reloaded every time: sending
  * a second program into an already-running page leaves an old simulator frame
- * behind, which pushes the board down.
+ * behind, which pushes the board down. Programs that use radio get a second
+ * board running the same code, like MakeCode's own simulator.
  */
 function simulate(files: Editor.ProjectFiles, force = false) {
     if (stopped) return
@@ -321,16 +332,22 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Starting…"
-    toRun = files
+    const two = Radio.usesRadio(files["main.ts"])
+    $("microbit-wrap").classList.toggle("two", two)
+    toRun = [files, two ? files : undefined]
     microbit.src = RUN_URL
+    microbit2.src = two ? RUN_URL : "about:blank"
 }
 
-microbit.addEventListener("load", () => {
-    if (!toRun || stopped) return
-    statusEl.textContent = "Running…"
-    microbit.contentWindow?.postMessage({ type: "simulateproject", project: toRun }, "*")
-    toRun = undefined
-})
+boards.forEach((b, i) =>
+    b.addEventListener("load", () => {
+        const files = toRun[i]
+        if (!files || stopped) return
+        statusEl.textContent = "Running…"
+        b.contentWindow?.postMessage({ type: "simulateproject", project: files }, "*")
+        toRun[i] = undefined
+    })
+)
 
 let debounce = 0
 function onProject(files: Editor.ProjectFiles, id: string) {
@@ -355,9 +372,10 @@ function setStopped(on: boolean) {
 /** Stop: reload the micro:bit page empty so the program ends, and clear the stage */
 function stopProgram() {
     setStopped(true)
-    toRun = undefined
+    toRun = []
     lastSent = ""
     microbit.src = RUN_URL
+    microbit2.src = "about:blank"
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Stopped"
