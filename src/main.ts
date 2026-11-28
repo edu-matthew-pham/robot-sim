@@ -357,13 +357,16 @@ $("restart").addEventListener("click", () => {
 // MakeCode sizes the tutorial instructions when a step loads, sometimes before the
 // layout has settled, leaving a box that scrolls when it needn't. Resizing the
 // editor by a pixel makes it measure again, as resizing the window does.
-let nudgeTimer = 0
+let nudgeTimers: number[] = []
 function nudgeEditor() {
-    clearTimeout(nudgeTimer)
-    nudgeTimer = window.setTimeout(() => {
-        editor.style.marginRight = "1px"
-        requestAnimationFrame(() => requestAnimationFrame(() => (editor.style.marginRight = "")))
-    }, 600)
+    nudgeTimers.forEach(clearTimeout)
+    // twice: once soon, once after MakeCode's step animation has finished
+    nudgeTimers = [600, 1500].map((ms) =>
+        window.setTimeout(() => {
+            editor.style.marginRight = "1px"
+            window.setTimeout(() => (editor.style.marginRight = ""), 120)
+        }, ms)
+    )
 }
 window.addEventListener("message", (ev) => {
     if (ev.source !== editor.contentWindow) return
