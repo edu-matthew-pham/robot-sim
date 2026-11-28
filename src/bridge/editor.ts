@@ -98,5 +98,5 @@ export function init(opts: EditorOptions) {
         }
     })
 
-    iframe.src = `${opts.editorUrl}/?controller=1&ws=browser&nocookiebanner=1`
+    iframe.src = `${opts.editorUrl}/?controller=1&ws=iframe`
 }
