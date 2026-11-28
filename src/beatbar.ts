@@ -11,8 +11,9 @@ let dots: HTMLElement[] = []
 let textEl: HTMLElement
 
 let move: MoveMessage | undefined
-let moveStart = 0 // ms (performance.now) when the current move began
-let countsBefore = 0 // counts in all earlier moves, to place this move in the bar
+let beats = 0 // beat ticks received from the micro:bit this run
+let lastTick = 0 // performance.now() of the last tick
+let moveStartBeat = 0 // value of `beats` just before the current move's first beat
 
 export function init(container: HTMLElement) {
     el = container
@@ -29,41 +30,47 @@ export function init(container: HTMLElement) {
     textEl.className = "beat-text"
     el.append(dotsEl, textEl)
     reset()
-    const tick = () => {
-        render()
-        requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
 }
 
 /** A new program run: forget the old dance */
 export function reset() {
     move = undefined
-    countsBefore = 0
+    beats = 0
+    moveStartBeat = 0
     if (el) el.classList.add("idle")
+    render()
 }
 
-/** Handles a message from the micro:bit on the "dance" channel */
+/**
+ * Handles a message from the micro:bit on the "dance" channel. The micro:bit
+ * sends a "beat" tick on every beat (timed by its own clock, so it keeps step
+ * with the moves) and a "move" message when each move starts.
+ */
 export function onMessage(msg: any) {
-    if (msg?.type !== "move") return
-    if (move) countsBefore += Math.max(1, Math.round(move.counts))
-    move = msg as MoveMessage
-    moveStart = performance.now()
-    el.classList.remove("idle")
+    const now = performance.now()
+    if (msg?.type === "beat") {
+        beats++
+        lastTick = now
+    } else if (msg?.type === "move") {
+        move = msg as MoveMessage
+        // a move and its first beat happen together; the tick may arrive first
+        moveStartBeat = beats > 0 && now - lastTick < 150 ? beats - 1 : beats
+        el.classList.remove("idle")
+    } else return
+    render()
 }
 
 function render() {
     if (!el) return
+    dots.forEach((d, i) => d.classList.toggle("on", beats > 0 && i === (beats - 1) % 4))
     if (!move) {
-        dots.forEach((d) => d.classList.remove("on"))
         textEl.textContent = "Beat: starts with the first Dance block"
         return
     }
     const counts = Math.max(1, Math.round(move.counts))
-    const beatMs = 60000 / Math.max(1, move.bpm)
-    // count within this move, held on the last count if the move runs over
-    const n = Math.min(counts, Math.floor((performance.now() - moveStart) / beatMs) + 1)
-    const total = countsBefore + n
-    dots.forEach((d, i) => d.classList.toggle("on", i === (total - 1) % 4))
-    textEl.textContent = `${move.bpm} bpm · ${move.move} · count ${n} of ${counts}`
+    const n = Math.max(1, beats - moveStartBeat)
+    textEl.textContent =
+        n > counts
+            ? `${move.bpm} bpm · ${move.move} · running over (${counts} counts)`
+            : `${move.bpm} bpm · ${move.move} · count ${n} of ${counts}`
 }
