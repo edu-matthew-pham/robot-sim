@@ -3,11 +3,13 @@ import { Vec2 } from "./engine/types/vec2"
 import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
+import * as Editor from "./bridge/editor"
 
-const MAKECODE_RUN = "https://makecode.microbit.org/---run"
-const DEFAULT_DEPS = "microbit-robot=github:edu-matthew-pham/microbit-robot#v2.9.1"
+const EDITOR_URL = "https://makecode.microbit.org"
+const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1`
+const ROBOT_EXTENSION = { "microbit-robot": "github:edu-matthew-pham/microbit-robot#v2.9.1" }
 
-const DEFAULT_CODE = `robot.kitronikMoveMotor.start()
+const STARTER_TS = `robot.kitronikMoveMotor.start()
 robot.setColor(0xff00ff)
 basic.forever(function () {
     robot.motorTank(60, 60, 1000)
@@ -23,14 +25,14 @@ basic.forever(function () {
 `
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const app = $("app")
 const stageEl = $("stage")
-const codeEl = $<HTMLTextAreaElement>("code")
-const depsEl = $<HTMLInputElement>("deps")
-const frame = $<HTMLIFrameElement>("makecode")
+const microbit = $<HTMLIFrameElement>("microbit")
+const editor = $<HTMLIFrameElement>("editor")
 const statusEl = $("status")
 const logEl = $("log")
 
-// --- Simulation -----------------------------------------------------------
+// --- Stage --------------------------------------------------------------------
 
 let sim: Simulation | undefined
 let stageError = ""
@@ -46,7 +48,6 @@ try {
     resetStage()
     const canvas = sim.renderer.handle as HTMLCanvasElement
     stageEl.append(canvas)
-    // Drag robots around with the mouse
     const s = sim
     canvas.addEventListener("mousedown", (e) => e.button === 0 && s.mouseDown(Vec2.like(e.offsetX, e.offsetY)))
     canvas.addEventListener("mousemove", (e) => s.mouseMove(Vec2.like(e.offsetX, e.offsetY)))
@@ -58,7 +59,16 @@ try {
     console.error(e)
 }
 
-// --- MakeCode bridge --------------------------------------------------------
+$("expand").addEventListener("click", () => {
+    const on = app.classList.toggle("expanded")
+    $("expand").textContent = on ? "✕" : "⛶"
+    $("expand").title = on ? "Exit full screen" : "Full screen"
+})
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && app.classList.contains("expanded")) $("expand").click()
+})
+
+// --- Robot messages from the micro:bit simulator --------------------------------
 
 let messages = 0
 const latest = new Map<number, MakeCode.RobotState>()
@@ -73,68 +83,59 @@ MakeCode.init({
     },
 })
 
-// Refresh the debug log a few times a second, not on every message
 setInterval(() => {
     if (!messages) return
-    statusEl.textContent = `Connected: ${latest.size} robot(s), ${messages} messages` + (stageError ? " (stage not running)" : "")
+    statusEl.textContent = `${latest.size} robot(s) connected` + (stageError ? " (stage not running)" : "")
     logEl.textContent = [...latest.values()]
         .map(
             (s) =>
-                `robot ${s.deviceId.toString(16)}  product ${s.productId?.toString(16)}  ` +
-                `motors L ${Math.round(s.motorLeft)} R ${Math.round(s.motorRight)}  ` +
-                `colour #${(s.color ?? 0).toString(16).padStart(6, "0")}  ` +
-                `arms ${s.arms ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "(not sent)"}`
+                `robot ${s.deviceId.toString(16)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
+                `colour #${(s.color ?? 0).toString(16).padStart(6, "0")}, ` +
+                `arms ${s.arms?.length ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "–"}`
         )
         .join("\n")
 }, 250)
 
-// --- Code runner ------------------------------------------------------------
-//
-// MakeCode's run page in server mode waits for a "simulateproject" message,
-// so the program never goes in the web address (long code there gets blocked).
+// --- Our micro:bit simulator (MakeCode run page, server mode) -------------------
 
-const RUN_URL = `${MAKECODE_RUN}?server=1&nofooter=1`
-let frameReady = false
-let pending = false
+let runnerReady = false
+let pendingFiles: Editor.ProjectFiles | undefined
+let lastSent = ""
 
-function project() {
-    const dependencies: { [name: string]: string } = { core: "*", radio: "*" }
-    for (const entry of depsEl.value.split(",")) {
-        const i = entry.indexOf("=")
-        if (i > 0) dependencies[entry.slice(0, i).trim()] = entry.slice(i + 1).trim()
-    }
-    return {
-        "main.ts": codeEl.value,
-        "pxt.json": JSON.stringify({ name: "robot-sim", dependencies, files: ["main.ts"] }),
-    }
-}
-
-function send() {
-    frame.contentWindow?.postMessage({ type: "simulateproject", project: project() }, "*")
-    statusEl.textContent = "Starting MakeCode…"
-}
-
-function run() {
+function simulate(files: Editor.ProjectFiles) {
+    const key = (files["main.ts"] ?? "") + (files["pxt.json"] ?? "")
+    if (key === lastSent) return // e.g. only block positions changed
+    lastSent = key
     messages = 0
     latest.clear()
-    logEl.textContent = ""
     resetStage()
-    if (frameReady) send()
-    else pending = true
+    statusEl.textContent = "Running…"
+    microbit.contentWindow?.postMessage({ type: "simulateproject", project: files }, "*")
 }
 
-frame.addEventListener("load", () => {
-    frameReady = true
-    if (pending) {
-        pending = false
-        send()
+let debounce = 0
+function onProject(files: Editor.ProjectFiles) {
+    if (!runnerReady) {
+        pendingFiles = files
+        return
     }
-})
+    clearTimeout(debounce)
+    debounce = window.setTimeout(() => simulate(files), 400)
+}
 
-const params = new URLSearchParams(location.search)
-codeEl.value = params.get("code") ?? DEFAULT_CODE
-depsEl.value = params.get("deps") ?? DEFAULT_DEPS
-$("run").addEventListener("click", run)
+microbit.addEventListener("load", () => {
+    runnerReady = true
+    if (pendingFiles) simulate(pendingFiles)
+})
+microbit.src = RUN_URL
+
+// --- MakeCode editor -----------------------------------------------------------------
+
+Editor.init({
+    iframe: editor,
+    editorUrl: EDITOR_URL,
+    dependencies: ROBOT_EXTENSION,
+    starterTs: STARTER_TS,
+    onProject,
+})
 statusEl.textContent = "Loading MakeCode…"
-frame.src = RUN_URL
-run()

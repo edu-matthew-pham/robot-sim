@@ -7,26 +7,26 @@
     <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
-    <header>
-        <h1>Robot Sim <span class="tag">prototype</span></h1>
-        <span id="status">Waiting for MakeCode…</span>
-    </header>
-    <main>
-        <section id="stage-panel">
-            <div id="stage"></div>
-            <pre id="log"></pre>
-        </section>
-        <section id="code-panel">
-            <label for="code">MakeCode JavaScript</label>
-            <textarea id="code" spellcheck="false"></textarea>
-            <div class="row">
-                <button id="run">Run</button>
-                <input id="deps" title="Extensions (name=source, comma separated)" />
+    <div id="app">
+        <aside id="sim-panel">
+            <div id="stage-wrap">
+                <div id="stage"></div>
+                <button id="expand" title="Full screen" aria-label="Full screen">⛶</button>
             </div>
-            <iframe id="makecode" title="MakeCode simulator"
-                sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
-        </section>
-    </main>
+            <div id="microbit-wrap">
+                <iframe id="microbit" title="micro:bit simulator"
+                    sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+            </div>
+            <div id="status">Loading…</div>
+            <details id="data">
+                <summary>Robot data</summary>
+                <pre id="log"></pre>
+            </details>
+        </aside>
+        <iframe id="editor" title="MakeCode editor"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads allow-modals"
+            allow="usb; serial; bluetooth"></iframe>
+    </div>
     <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
