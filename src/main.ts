@@ -5,6 +5,8 @@ import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 import * as Editor from "./bridge/editor"
 import { ArmSwing } from "./robot/arms"
+import * as Audience from "./views/audience"
+import { STAGE } from "./maps/stage"
 
 const EDITOR_URL = "https://makecode.microbit.org"
 const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1`
@@ -99,6 +101,21 @@ MakeCode.init({
     onState: (s) => {
         messages++
         latest.set(s.deviceId, s)
+    },
+})
+
+Audience.init({
+    canvas: $<HTMLCanvasElement>("audience"),
+    stage: STAGE,
+    armSwing: () => armSwing,
+    robots: () => {
+        if (!sim) return []
+        const list: Audience.AudienceRobot[] = []
+        for (const s of latest.values()) {
+            const bot = sim.bot(s.deviceId)
+            if (bot) list.push({ bot, color: s.color, arms: s.arms })
+        }
+        return list
     },
 })
 

@@ -29,10 +29,10 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 /* Full screen, like MakeCode Arcade: stage large, micro:bit in a side column */
 #app.expanded #sim-panel {
     position: fixed; inset: 0; z-index: 10; width: auto;
-    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto 1fr;
+    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto auto 1fr;
     gap: 10px; padding: 12px; background: #1b1820;
 }
-#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 4; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
+#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 5; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
 #app.expanded #microbit-wrap { grid-column: 2; height: 260px; }
 #app.expanded #settings, #app.expanded #status, #app.expanded #data { grid-column: 2; }
 #app.expanded #status, #app.expanded #data summary { color: #bbb; }
@@ -40,3 +40,6 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #settings { display: flex; gap: 12px; font-size: 12px; color: #555; }
 #settings select { margin-left: 4px; font-size: 12px; }
 #app.expanded #settings { color: #bbb; }
+
+#audience { width: 100%; aspect-ratio: 2 / 1; flex: none; border-radius: 6px; background: #1b1820; display: block; }
+#app.expanded #audience { grid-column: 2; }
