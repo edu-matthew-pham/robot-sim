@@ -7,7 +7,7 @@
  * sideways/up-down setting as the top-down view.
  */
 import { Bot } from "../engine/sim/bot"
-import { ArmSwing, MOVE_ARMS } from "../robot/arms"
+import { ArmSwing, MOVE_ARMS, elevation } from "../robot/arms"
 
 export type AudienceRobot = {
     bot: Bot
@@ -166,18 +166,19 @@ export function init(opts: AudienceOptions) {
                     const sy = top + bh * 0.25
                     const L = MOVE_ARMS.length
                     let ex: number, ey: number
-                    if ((swing[i] ?? "sideways") === "sideways") {
+                    const mode = swing[i] ?? "flat"
+                    if (mode === "flat") {
                         // flat swing: only the left-right part is visible from the front
                         const rad = (a * Math.PI) / 180
                         const tip = toWorld(-Math.cos(rad) * L, -Math.sin(rad) * L)
                         ex = sx + tip.x * k
                         ey = sy + tip.y * k * 0.25 // a little depth so it doesn't vanish
                     } else {
-                        // up-down: mirrored servos; 90° level, 30°/150° raised 60°
-                        const elev = ((i === 0 ? 90 - a : a - 90) * Math.PI) / 180
-                        const out = toWorld(sh.x < 0 ? -1 : 1, 0)
-                        ex = sx + out.x * Math.cos(elev) * L * k
-                        ey = sy - Math.sin(elev) * L * k
+                        const elev = elevation(a, i)
+                        // wave: reaches out to the side; lift: reaches forward
+                        const dir = mode === "wave" ? toWorld(sh.x < 0 ? -1 : 1, 0) : toWorld(0, -1)
+                        ex = sx + dir.x * Math.cos(elev) * L * k
+                        ey = sy - Math.sin(elev) * L * k + dir.y * Math.cos(elev) * L * k * 0.25
                     }
                     ctx.lineCap = "round"
                     ctx.strokeStyle = "#222"

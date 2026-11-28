@@ -4,7 +4,7 @@ import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 import * as Editor from "./bridge/editor"
-import { ArmSwing } from "./robot/arms"
+import { ArmSwing, ARM_SWINGS } from "./robot/arms"
 import * as Audience from "./views/audience"
 import { STAGE } from "./maps/stage"
 
@@ -75,12 +75,13 @@ document.addEventListener("keydown", (e) => {
 
 // Arm setup: sideways or up-down for each arm, remembered in this browser
 const armSelects = [$<HTMLSelectElement>("arm0"), $<HTMLSelectElement>("arm1")]
-let armSwing: ArmSwing[] = ["sideways", "sideways"]
+let armSwing: ArmSwing[] = ["flat", "flat"]
 try {
     const saved = JSON.parse(localStorage.getItem("robot-sim:arms") ?? "null")
-    if (Array.isArray(saved)) armSwing = saved
+    if (Array.isArray(saved) && saved.every((v) => ARM_SWINGS.some((o) => o.value === v))) armSwing = saved
 } catch {}
 armSelects.forEach((sel, i) => {
+    for (const o of ARM_SWINGS) sel.add(new Option(o.label, o.value))
     sel.value = armSwing[i]
     sel.addEventListener("change", () => {
         armSwing[i] = sel.value as ArmSwing
