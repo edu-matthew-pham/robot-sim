@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #17141b; color: #eee; }
+header { display: flex; align-items: baseline; gap: 1rem; padding: 0.5rem 1rem; border-bottom: 1px solid #333; }
+h1 { font-size: 1.1rem; margin: 0; }
+.tag { font-size: 0.7rem; background: #444; padding: 0.1rem 0.4rem; border-radius: 4px; vertical-align: middle; }
+#status { color: #aaa; }
+main { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; padding: 1rem; height: calc(100vh - 3rem); }
+#stage-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+#stage { width: 100%; aspect-ratio: 3 / 2; background: #000; border-radius: 6px; overflow: hidden; }
+#stage canvas { display: block; }
+#log { flex: 1; margin: 0; overflow: auto; font-size: 12px; color: #9c9; background: #0d0b0f; padding: 0.5rem; border-radius: 6px; }
+#code-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+#code { height: 14rem; font: 12px/1.4 ui-monospace, monospace; background: #0d0b0f; color: #eee; border: 1px solid #333; border-radius: 6px; padding: 0.5rem; }
+.row { display: flex; gap: 0.5rem; }
+#deps { flex: 1; font: 11px ui-monospace, monospace; background: #0d0b0f; color: #aaa; border: 1px solid #333; border-radius: 4px; }
+button { background: #3adcff; color: #000; border: 0; border-radius: 4px; padding: 0.4rem 1rem; font-weight: 600; cursor: pointer; }
+#makecode { flex: 1; min-height: 20rem; width: 100%; border: 0; border-radius: 6px; background: #fff; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } }
