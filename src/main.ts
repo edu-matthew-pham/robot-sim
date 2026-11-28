@@ -85,13 +85,17 @@ $("clear-obstacles").addEventListener("click", () => {
     obstacles = []
 })
 
-$("expand").addEventListener("click", () => {
+function toggleExpanded() {
     const on = app.classList.toggle("expanded")
-    $("expand").textContent = on ? "✕" : "⛶"
-    $("expand").title = on ? "Exit full screen" : "Full screen"
-})
+    for (const id of ["expand", "expand-tool"]) {
+        $(id).textContent = on ? "✕ Exit full screen" : "⛶"
+        $(id).title = on ? "Exit full screen (Esc)" : "Full screen"
+    }
+}
+$("expand").addEventListener("click", toggleExpanded)
+$("expand-tool").addEventListener("click", toggleExpanded)
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && app.classList.contains("expanded")) $("expand").click()
+    if (e.key === "Escape" && app.classList.contains("expanded")) toggleExpanded()
 })
 
 // --- Crew: robots, copies and their settings ---------------------------------------
@@ -277,12 +281,14 @@ function sensorText(r: { line: number[]; distance: number } | undefined, used: n
 // --- Our micro:bit simulator (MakeCode run page, server mode) -------------------
 
 let runnerReady = false
-let pendingFiles: Editor.ProjectFiles | undefined
+let current: Editor.ProjectFiles | undefined // latest program from the editor
+let stopped = false
 let lastSent = ""
 
-function simulate(files: Editor.ProjectFiles) {
+function simulate(files: Editor.ProjectFiles, force = false) {
+    if (stopped || !runnerReady) return
     const key = (files["main.ts"] ?? "") + (files["pxt.json"] ?? "")
-    if (key === lastSent) return // e.g. only block positions changed
+    if (key === lastSent && !force) return // e.g. only block positions changed
     lastSent = key
     messages = 0
     resetStage()
@@ -296,17 +302,44 @@ function onProject(files: Editor.ProjectFiles, id: string) {
         projectId = id
         loadCrew()
     }
-    if (!runnerReady) {
-        pendingFiles = files
-        return
-    }
+    current = files
     clearTimeout(debounce)
     debounce = window.setTimeout(() => simulate(files), 400)
 }
 
+function setStopped(on: boolean) {
+    stopped = on
+    const btn = $("run-toggle")
+    btn.textContent = on ? "▶" : "■"
+    btn.title = on ? "Start" : "Stop"
+    btn.setAttribute("aria-label", btn.title)
+    btn.classList.toggle("stopped", on)
+}
+
+/** Stop: reload the micro:bit page so the program ends, and clear the stage */
+function stopProgram() {
+    setStopped(true)
+    runnerReady = false
+    lastSent = ""
+    microbit.src = RUN_URL
+    resetStage()
+    statusEl.textContent = "Stopped"
+}
+
+function startProgram() {
+    setStopped(false)
+    if (current) simulate(current, true)
+}
+
+$("run-toggle").addEventListener("click", () => (stopped ? startProgram() : stopProgram()))
+$("restart").addEventListener("click", () => {
+    setStopped(false)
+    if (current) simulate(current, true)
+})
+
 microbit.addEventListener("load", () => {
     runnerReady = true
-    if (pendingFiles) simulate(pendingFiles)
+    if (current) simulate(current, true)
 })
 microbit.src = RUN_URL
 

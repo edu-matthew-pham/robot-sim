@@ -10,8 +10,13 @@
     <div id="app">
         <aside id="sim-panel">
             <div id="microbit-wrap">
-                <iframe id="microbit" title="micro:bit simulator"
+                <iframe id="microbit" title="micro:bit simulator" scrolling="no"
                     sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+            </div>
+            <div id="sim-tools">
+                <button id="run-toggle" title="Stop" aria-label="Stop">■</button>
+                <button id="restart" title="Restart" aria-label="Restart">↻</button>
+                <button id="expand-tool" title="Full screen" aria-label="Full screen">⛶</button>
             </div>
             <div id="stage-wrap">
                 <div id="stage"></div>

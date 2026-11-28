@@ -18,8 +18,22 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
     border: 1px solid #ccc; border-radius: 4px; background: rgba(255, 255, 255, 0.9); font-size: 18px; line-height: 1; cursor: pointer;
 }
 #expand:hover { background: #fff; }
+#app.expanded #expand { z-index: 2; width: auto; padding: 0 10px; font-size: 14px; }
 
-#microbit-wrap { width: 100%; height: 230px; flex: none; }
+/* MakeCode sizes the board at width / 1.22 */
+#microbit-wrap { width: 100%; aspect-ratio: 1.22 / 1; flex: none; overflow: hidden; }
+
+/* Play controls, like MakeCode's simulator toolbar */
+#sim-tools { display: flex; justify-content: center; gap: 4px; flex: none; }
+#sim-tools button {
+    min-width: 40px; height: 32px; padding: 0 10px; border: 0; border-radius: 4px;
+    background: #d8dde2; color: #333; font-size: 17px; line-height: 1; cursor: pointer;
+}
+#sim-tools button:hover { background: #c6ccd2; }
+#sim-tools #run-toggle.stopped { color: #1a7f37; }
+#app.expanded #sim-tools { grid-column: 2; }
+#app.expanded #sim-tools button { background: #3a3542; color: #eee; }
+#app.expanded #sim-tools #expand-tool { font-size: 14px; }
 #microbit { width: 100%; height: 100%; border: 0; background: transparent; }
 
 #status { color: #555; font-size: 12px; }
@@ -29,11 +43,11 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 /* Full screen, like MakeCode Arcade: stage large, micro:bit in a side column */
 #app.expanded #sim-panel {
     position: fixed; inset: 0; z-index: 10; width: auto;
-    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto auto auto 1fr;
+    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto auto auto auto 1fr;
     gap: 10px; padding: 12px; background: #1b1820;
 }
-#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 6; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
-#app.expanded #microbit-wrap { grid-column: 2; height: 260px; }
+#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 7; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
+#app.expanded #microbit-wrap { grid-column: 2; }
 #app.expanded #status, #app.expanded #data { grid-column: 2; }
 #app.expanded #status, #app.expanded #data summary { color: #bbb; }
 
