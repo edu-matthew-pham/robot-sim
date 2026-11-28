@@ -9,7 +9,7 @@
 import { Simulation } from "../engine/sim"
 import * as Protocol from "../engine/external/protocol"
 import { BotSpec } from "../engine/bots/specs"
-import { drawArms } from "../robot/arms"
+import { drawArms, ArmSwing } from "../robot/arms"
 
 export type RobotState = Protocol.robot.robots.RobotSimStateMessage & {
     arms?: number[]
@@ -25,6 +25,8 @@ export type BridgeOptions = {
     fallback: BotSpec
     /** Called with every robot state message (for the debug panel, arms, etc.) */
     onState?: (state: RobotState) => void
+    /** How each arm swings (left, right) */
+    armSwing?: () => ArmSwing[]
     /** Called when a new program run starts */
     onRestart?: () => void
 }
@@ -60,5 +62,5 @@ function handleState(state: RobotState, srcFrameIndex: number, opts: BridgeOptio
     if (!bot) return
     bot.setMotors(state.motorLeft, state.motorRight)
     bot.setColor("general", state.color)
-    drawArms(bot, state.arms)
+    drawArms(bot, state.arms, opts.armSwing?.())
 }

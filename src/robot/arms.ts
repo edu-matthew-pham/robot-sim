@@ -10,6 +10,9 @@ import { RENDER_SCALE } from "../engine/constants"
  * mirrored angles (e.g. 30 and 150) give a symmetrical pose, as on the Move:
  *   0° points out to the left, 90° points forward, 180° points out to the right.
  */
+/** sideways: swings flat, seen from above. updown: lifts up and down beside the robot. */
+export type ArmSwing = "sideways" | "updown"
+
 export type ArmLayout = {
     /** shoulder position of each arm, cm from the chassis centre (forward is -y) */
     shoulders: { x: number; y: number }[]
@@ -28,9 +31,14 @@ export const MOVE_ARMS: ArmLayout = {
 
 const drawn = new WeakMap<Bot, { gfx: Pixi.Graphics; key: string }>()
 
-export function drawArms(bot: Bot, angles: number[] | undefined, layout: ArmLayout = MOVE_ARMS) {
+export function drawArms(
+    bot: Bot,
+    angles: number[] | undefined,
+    swing: ArmSwing[] = ["sideways", "sideways"],
+    layout: ArmLayout = MOVE_ARMS
+) {
     if (!angles?.length) return
-    const key = angles.map((a) => Math.round(a)).join(",")
+    const key = angles.map((a) => Math.round(a)).join(",") + swing.join(",")
     let entry = drawn.get(bot)
     if (!entry) {
         const gfx = new Pixi.Graphics()
@@ -48,8 +56,7 @@ export function drawArms(bot: Bot, angles: number[] | undefined, layout: ArmLayo
     layout.shoulders.forEach((sh, i) => {
         const a = angles[i]
         if (a === undefined || a === null) return
-        const rad = (a * Math.PI) / 180
-        const end = { x: sh.x - Math.cos(rad) * layout.length, y: sh.y - Math.sin(rad) * layout.length }
+        const end = armEnd(sh, a, i, swing[i] ?? "sideways", layout.length)
         // outline, then the arm, then the servo hub
         g.lineStyle({ width: (layout.width + 0.4) * s, color: 0x222222, cap: Pixi.LINE_CAP.ROUND })
         g.moveTo(sh.x * s, sh.y * s).lineTo(end.x * s, end.y * s)
@@ -58,4 +65,21 @@ export function drawArms(bot: Bot, angles: number[] | undefined, layout: ArmLayo
         g.lineStyle(0)
         g.beginFill(0x3a7bd5).drawCircle(sh.x * s, sh.y * s, 0.7 * s).endFill()
     })
+}
+
+/**
+ * Where the arm's tip appears from above.
+ * sideways: 0° out to the left, 90° forward, 180° out to the right.
+ * updown: mirrored servos, so arm 0 at 30° and arm 1 at 150° are both raised
+ * 60°; 90° is level, pointing straight out. From above, a raised arm looks shorter.
+ */
+function armEnd(sh: { x: number; y: number }, a: number, index: number, swing: ArmSwing, length: number) {
+    if (swing === "sideways") {
+        const rad = (a * Math.PI) / 180
+        return { x: sh.x - Math.cos(rad) * length, y: sh.y - Math.sin(rad) * length }
+    }
+    const elevation = ((index === 0 ? 90 - a : a - 90) * Math.PI) / 180
+    const out = Math.cos(elevation) * length // shortens as the arm rises or drops
+    const side = sh.x < 0 ? -1 : 1
+    return { x: sh.x + side * out, y: sh.y }
 }

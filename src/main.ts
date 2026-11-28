@@ -4,6 +4,7 @@ import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 import * as Editor from "./bridge/editor"
+import { ArmSwing } from "./robot/arms"
 
 const EDITOR_URL = "https://makecode.microbit.org"
 const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1`
@@ -70,12 +71,30 @@ document.addEventListener("keydown", (e) => {
 
 // --- Robot messages from the micro:bit simulator --------------------------------
 
+// Arm setup: sideways or up-down for each arm, remembered in this browser
+const armSelects = [$<HTMLSelectElement>("arm0"), $<HTMLSelectElement>("arm1")]
+let armSwing: ArmSwing[] = ["sideways", "sideways"]
+try {
+    const saved = JSON.parse(localStorage.getItem("robot-sim:arms") ?? "null")
+    if (Array.isArray(saved)) armSwing = saved
+} catch {}
+armSelects.forEach((sel, i) => {
+    sel.value = armSwing[i]
+    sel.addEventListener("change", () => {
+        armSwing[i] = sel.value as ArmSwing
+        try {
+            localStorage.setItem("robot-sim:arms", JSON.stringify(armSwing))
+        } catch {}
+    })
+})
+
 let messages = 0
 const latest = new Map<number, MakeCode.RobotState>()
 MakeCode.init({
     sim,
     bots: { [kitronikMoveMotor.productId]: kitronikMoveMotor },
     fallback: kitronikMoveMotor,
+    armSwing: () => armSwing,
     onRestart: resetStage,
     onState: (s) => {
         messages++
