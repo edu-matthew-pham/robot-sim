@@ -13,7 +13,9 @@ let textEl: HTMLElement
 let move: MoveMessage | undefined
 let beats = 0 // beat ticks received from the micro:bit this run
 let lastTick = 0 // performance.now() of the last tick
-let moveStartBeat = 0 // value of `beats` just before the current move's first beat
+let moveStartBeat = 0
+/** Gaps between recent beat ticks in ms, for ?debug=1 */
+export const gaps: number[] = [] // value of `beats` just before the current move's first beat
 
 export function init(container: HTMLElement) {
     el = container
@@ -49,6 +51,8 @@ export function reset() {
 export function onMessage(msg: any) {
     const now = performance.now()
     if (msg?.type === "beat") {
+        if (lastTick) gaps.push(Math.round(now - lastTick))
+        if (gaps.length > 16) gaps.shift()
         beats++
         lastTick = now
     } else if (msg?.type === "move") {

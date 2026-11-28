@@ -223,7 +223,9 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     $("sim-panel").append(pre)
     setInterval(() => {
         pre.textContent =
-            [...seen.entries()].map(([k, n]) => `${k} × ${n}`).join("\n") + (last.length ? "\n--- errors:\n" + last.join("\n") : "")
+            [...seen.entries()].map(([k, n]) => `${k} × ${n}`).join("\n") +
+            "\nbeat gaps (ms): " + BeatBar.gaps.join(" ") +
+            (last.length ? "\n--- errors:\n" + last.join("\n") : "")
     }, 500)
 }
 
