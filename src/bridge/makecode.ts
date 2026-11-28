@@ -27,6 +27,14 @@ export type BridgeOptions = {
     onState?: (state: RobotState) => void
     /** How each arm swings (left, right) */
     armSwing?: () => ArmSwing[]
+    /**
+     * The micro:bit simulator windows to send sensor readings to. MakeCode's run
+     * page only accepts messages from its own address, but the micro:bit frames
+     * inside it accept them from anywhere, so readings go to them directly.
+     */
+    simWindows?: () => Window[]
+    /** Called with each robot's latest sensor readings (for the debug panel) */
+    onSensors?: (deviceId: number, sensors: { line: number[]; distance: number }) => void
     /** Called when a new program run starts */
     onRestart?: () => void
 }
@@ -63,4 +71,25 @@ function handleState(state: RobotState, srcFrameIndex: number, opts: BridgeOptio
     bot.setMotors(state.motorLeft, state.motorRight)
     bot.setColor("general", state.color)
     drawArms(bot, state.arms, opts.armSwing?.())
+
+    // Sensors: only simulate the ones the program uses (as Microsoft's botsim does)
+    const used = state.sensors ?? 0
+    bot.setLineSensorUsed(!!(used & Protocol.robot.robots.Sensors.LineDetector))
+    bot.setRangeSensorUsed(!!(used & Protocol.robot.robots.Sensors.Sonar))
+    const line = bot.readLineSensors()
+    const reply = {
+        type: "sensors",
+        id: state.id,
+        deviceId: state.deviceId,
+        lineDetectors: [line["outer-left"], line["left"], line["middle"], line["right"], line["outer-right"]],
+        obstacleDistance: bot.readRangeSensor(),
+    }
+    opts.onSensors?.(state.deviceId, { line: reply.lineDetectors, distance: reply.obstacleDistance })
+    const packet = {
+        type: "messagepacket",
+        channel: "robot",
+        data: new TextEncoder().encode(JSON.stringify(reply)),
+    }
+    // each robot checks the device id, so every micro:bit can be sent every reply
+    for (const w of opts.simWindows?.() ?? []) w.postMessage(packet, "*")
 }

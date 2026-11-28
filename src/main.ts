@@ -7,6 +7,8 @@ import * as Editor from "./bridge/editor"
 import { ArmSwing, ARM_SWINGS } from "./robot/arms"
 import * as Audience from "./views/audience"
 import { STAGE } from "./maps/stage"
+import { obstacle } from "./maps/obstacles"
+import { Entity } from "./engine/sim/entity"
 
 const EDITOR_URL = "https://makecode.microbit.org"
 const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1`
@@ -39,11 +41,17 @@ const logEl = $("log")
 
 let sim: Simulation | undefined
 let stageError = ""
+// Obstacles stay where students put them when the code restarts
+let obstacles: Entity[] = []
+let obstacleSpots: { x: number; y: number; angle: number }[] = []
+
 function resetStage() {
     if (!sim) return
+    obstacleSpots = obstacles.map((o) => ({ x: o.pos.x, y: o.pos.y, angle: o.angle }))
     sim.stop()
     sim.clear()
     sim.loadMap(Stage.create())
+    obstacles = obstacleSpots.map((p) => sim!.createEntity(obstacle({ x: p.x, y: p.y }, p.angle)))
     sim.start()
 }
 try {
@@ -61,6 +69,18 @@ try {
     stageEl.textContent = stageError
     console.error(e)
 }
+
+$("add-obstacle").addEventListener("click", () => {
+    if (!sim) return
+    // in front of the robots' starting line, nudged so several don't stack exactly
+    const n = obstacles.length
+    obstacles.push(sim.createEntity(obstacle({ x: STAGE.width * (0.35 + 0.1 * (n % 4)), y: STAGE.height * 0.78 })))
+})
+$("clear-obstacles").addEventListener("click", () => {
+    if (!sim) return
+    obstacles.forEach((o) => sim!.removeEntity(o))
+    obstacles = []
+})
 
 $("expand").addEventListener("click", () => {
     const on = app.classList.toggle("expanded")
@@ -93,11 +113,20 @@ armSelects.forEach((sel, i) => {
 
 let messages = 0
 const latest = new Map<number, MakeCode.RobotState>()
+const sensorReadings = new Map<number, { line: number[]; distance: number }>()
 MakeCode.init({
     sim,
     bots: { [kitronikMoveMotor.productId]: kitronikMoveMotor },
     fallback: kitronikMoveMotor,
     armSwing: () => armSwing,
+    simWindows: () => {
+        const w = microbit.contentWindow
+        if (!w) return []
+        const list: Window[] = []
+        for (let i = 0; i < w.frames.length; i++) list.push(w.frames[i])
+        return list
+    },
+    onSensors: (id, reading) => sensorReadings.set(id, reading),
     onRestart: resetStage,
     onState: (s) => {
         messages++
@@ -128,10 +157,19 @@ setInterval(() => {
             (s) =>
                 `robot ${s.deviceId.toString(16)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
                 `colour #${(s.color ?? 0).toString(16).padStart(6, "0")}, ` +
-                `arms ${s.arms?.length ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "–"}`
+                `arms ${s.arms?.length ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "–"}` +
+                sensorText(sensorReadings.get(s.deviceId), s.sensors ?? 0)
         )
         .join("\n")
 }, 250)
+
+function sensorText(r: { line: number[]; distance: number } | undefined, used: number) {
+    if (!r || !used) return ""
+    const parts: string[] = []
+    if (used & 2) parts.push(`distance ${r.distance < 0 ? "–" : Math.round(r.distance) + " cm"}`)
+    if (used & 1) parts.push(`line L ${r.line[1]} R ${r.line[3]}`)
+    return ", " + parts.join(", ")
+}
 
 // --- Our micro:bit simulator (MakeCode run page, server mode) -------------------
 
