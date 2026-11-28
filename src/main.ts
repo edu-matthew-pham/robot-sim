@@ -169,7 +169,20 @@ sourceSel.addEventListener("change", () => {
 const crewBody = document.querySelector("#crew-list tbody") as HTMLTableSectionElement
 let crewShown = ""
 function renderCrewControls(force = true) {
-    for (let i = 0; i < sourceSel.options.length; i++) sourceSel.options[i].text = crew!.name({ slot: i })
+    // copies can only follow a dancer: hide the conductor, and micro:bit 2 unless it's in use
+    const usable = (i: number) => crew!.roleOf(i) !== 0 && (i === 0 || crew!.radio)
+    for (let i = 0; i < sourceSel.options.length; i++) {
+        const o = sourceSel.options[i]
+        o.text = crew!.name({ slot: i })
+        o.hidden = o.disabled = !usable(i)
+    }
+    if (!usable(crew!.settings.copies.source)) {
+        const first = [0, 1].find(usable)
+        if (first !== undefined) {
+            crew!.settings.copies.source = first
+            saveCrew()
+        }
+    }
     copiesSel.value = String(crew!.settings.copies.count)
     sourceSel.value = String(crew!.settings.copies.source)
     const robots = crew!.list()
