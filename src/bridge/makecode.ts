@@ -9,6 +9,7 @@
 import { Simulation } from "../engine/sim"
 import * as Protocol from "../engine/external/protocol"
 import { BotSpec } from "../engine/bots/specs"
+import { drawArms } from "../robot/arms"
 
 export type RobotState = Protocol.robot.robots.RobotSimStateMessage & {
     arms?: number[]
@@ -59,4 +60,5 @@ function handleState(state: RobotState, srcFrameIndex: number, opts: BridgeOptio
     if (!bot) return
     bot.setMotors(state.motorLeft, state.motorRight)
     bot.setColor("general", state.color)
+    drawArms(bot, state.arms)
 }
