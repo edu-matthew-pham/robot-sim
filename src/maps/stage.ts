@@ -52,9 +52,9 @@ export const create = (): MapSpec => ({
                 {
                     ...defaultEntityShape(),
                     ...defaultBoxShape(),
-                    offset: { x: W / 2, y: H - 3 },
+                    offset: { x: W / 2, y: H - 2.5 },
                     angle: 0,
-                    size: { x: W, y: 6 },
+                    size: { x: W, y: 5 },
                     roles: [],
                     brush: { ...defaultColorBrush(), fillColor: "#5b2333", borderColor: "transparent", zIndex: -10 },
                     physics: { ...defaultShapePhysics(), sensor: true },
