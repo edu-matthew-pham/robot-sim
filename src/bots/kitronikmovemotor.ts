@@ -18,7 +18,10 @@ const spec: BotSpec = {
         size: { x: 6.6, y: 11.0 }, // cm, board without wheels
     },
     // separation = gap between the inner faces of the wheels (90 mm wide overall)
-    wheels: toWheels({ separation: 6.6, diameter: 6.0, width: 1.2, y: 0.5 }),
+    // Motor speed matched to a real Move on a wooden floor (28 Nov 2026):
+    // tank 100% -100% for 1 s turned about 300-320 degrees (sim was ~350 at 100).
+    // On carpet/towel the real robot turned only ~190 degrees.
+    wheels: toWheels({ separation: 6.6, diameter: 6.0, width: 1.2, y: 0.5 }).map((w) => ({ ...w, maxSpeed: 88 })),
     rangeSensor: {
         beamAngle: 25,
         maxRange: 40,
