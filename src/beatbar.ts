@@ -14,6 +14,8 @@ let move: MoveMessage | undefined
 let beats = 0 // beat ticks received from the micro:bit this run
 let lastTick = 0 // performance.now() of the last tick
 let moveStartBeat = 0
+let lastKey = ""
+let lastKeyAt = 0
 /** Gaps between recent beat ticks in ms, for ?debug=1 */
 export const gaps: number[] = [] // value of `beats` just before the current move's first beat
 
@@ -50,6 +52,11 @@ export function reset() {
  */
 export function onMessage(msg: any) {
     const now = performance.now()
+    // MakeCode's run page passes each message on twice: drop the copy
+    const key = JSON.stringify(msg)
+    if (key === lastKey && now - lastKeyAt < 100) return
+    lastKey = key
+    lastKeyAt = now
     if (msg?.type === "beat") {
         if (lastTick) gaps.push(Math.round(now - lastTick))
         if (gaps.length > 16) gaps.shift()
