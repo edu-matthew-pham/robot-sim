@@ -24,12 +24,16 @@ export type AudienceOptions = {
 }
 
 // Robot dimensions in cm (Kitronik :MOVE Motor, approximate)
-const BODY_W = 7.0
+const BODY_W = 6.6
 const BODY_L = 11.0
-const BODY_H = 4.5
-const WHEEL_R = 2.1
+const BODY_H = 3.0 // board height above the floor
+const MOTOR_H = 2.2 // yellow gearmotors on top of the board
+const WHEEL_R = 3.0
+const WHEEL_X = 3.9
+const YELLOW = "#fbc02d"
+const YELLOW_DARK = "#c49000"
 // Robots are tiny next to a 1.5 m stage, so draw them larger than life
-const FIGURE_SCALE = 2.2
+const FIGURE_SCALE = 1.7
 
 export function init(opts: AudienceOptions) {
     const { canvas } = opts
@@ -105,80 +109,106 @@ export function init(opts: AudienceOptions) {
                 y: lx * Math.sin(theta) + ly * Math.cos(theta),
             })
             // How much the robot faces the audience: +1 front, -1 back, 0 side-on
-            const facing = toWorld(0, -1).y // forward pointing down the stage = towards the audience
-            const across = Math.abs(BODY_W * Math.cos(theta)) + Math.abs(BODY_L * Math.sin(theta))
-            const bw = across * k
-            const bh = BODY_H * k
-            const top = gy - WHEEL_R * k - bh * 0.6
+            const facing = toWorld(0, -1).y
+            const cosT = Math.abs(Math.cos(theta))
+            const sinT = Math.abs(Math.sin(theta))
+            const bw = (BODY_W * cosT + BODY_L * sinT) * k // board, as wide as it looks from here
+            const boardTop = gy - BODY_H * k
             const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
-            const color = hex(r.body) // body
+            const body = hex(r.body)
             const led = r.color ? hex(r.color) : "" // ZIP LEDs, off when 0
 
             // shadow, and the LEDs' glow on the floor underneath
             ctx.fillStyle = "rgba(0,0,0,0.12)"
             ctx.beginPath()
-            ctx.ellipse(cx, gy, bw * 0.6, k * 1.2, 0, 0, Math.PI * 2)
+            ctx.ellipse(cx, gy, bw * 0.75, k * 1.4, 0, 0, Math.PI * 2)
             ctx.fill()
             if (led) {
                 ctx.save()
                 ctx.globalAlpha = 0.35
                 ctx.fillStyle = led
                 ctx.beginPath()
-                ctx.ellipse(cx, gy - k * 0.3, bw * 0.85, k * 2.2, 0, 0, Math.PI * 2)
+                ctx.ellipse(cx, gy - k * 0.3, bw, k * 2.4, 0, 0, Math.PI * 2)
                 ctx.fill()
                 ctx.restore()
             }
 
-            // wheels: two at the sides when seen from the front or back, one when side-on
-            ctx.fillStyle = "#222"
-            const side = Math.abs(Math.sin(theta))
-            if (side < 0.85) {
-                const wx = (BODY_W / 2 + 0.5) * Math.abs(Math.cos(theta)) * k
-                for (const sx of [-1, 1]) {
-                    ctx.fillRect(cx + sx * wx - k * 0.6, gy - WHEEL_R * 2 * k, k * 1.2, WHEEL_R * 2 * k)
-                }
+            // board and yellow gearmotors
+            ctx.fillStyle = facing < -0.3 ? shade(body, 0.8) : body
+            ctx.strokeStyle = "#000"
+            ctx.lineWidth = 1
+            roundRect(cx - bw / 2, boardTop, bw, BODY_H * k * 0.45, Math.min(3, k))
+            ctx.fill()
+            ctx.stroke()
+            ctx.fillStyle = YELLOW
+            roundRect(cx - bw * 0.42, boardTop - MOTOR_H * k, bw * 0.84, MOTOR_H * k, Math.min(3, k))
+            ctx.fill()
+            ctx.strokeStyle = YELLOW_DARK
+            ctx.stroke()
+
+            // mast and crossbar holding the servos (drawn before the wheels and face)
+            const shoulderY = gy - MOVE_ARMS.height * k
+            const shoulders = MOVE_ARMS.shoulders.map((sh) => ({ sh, w: toWorld(sh.x, sh.y) }))
+            const mastX = cx + toWorld(0, MOVE_ARMS.shoulders[0].y).x * k
+            ctx.strokeStyle = "#9e9e9e"
+            ctx.lineWidth = Math.max(2, 0.8 * k)
+            ctx.beginPath()
+            ctx.moveTo(mastX, boardTop)
+            ctx.lineTo(mastX, shoulderY)
+            ctx.moveTo(cx + shoulders[0].w.x * k, shoulderY)
+            ctx.lineTo(cx + shoulders[1].w.x * k, shoulderY)
+            ctx.stroke()
+            for (const { w } of shoulders) {
+                ctx.fillStyle = "#1e63c8" // blue servo
+                const sw = Math.max(4, 2.2 * k)
+                ctx.fillRect(cx + w.x * k - sw / 2, shoulderY - sw / 2, sw, sw)
             }
-            if (side > 0.3) {
+
+            // wheels: yellow hubs in black tyres; edge-on from the front, round from the side
+            for (const side of [-1, 1]) {
+                const w = toWorld(side * WHEEL_X, 0.5)
+                const wx = cx + w.x * k
+                const behind = w.y < 0 // further from the audience than the board centre
+                if (behind && facing > -0.3 && facing < 0.3) continue // hidden behind the robot side-on
+                const rx = Math.max(1.2 * k * 0.5, WHEEL_R * k * sinT)
+                const ry = WHEEL_R * k
+                ctx.fillStyle = "#111"
                 ctx.beginPath()
-                ctx.arc(cx + toWorld(0, 2.5).x * k, gy - WHEEL_R * k, WHEEL_R * k, 0, Math.PI * 2)
+                ctx.ellipse(wx, gy - ry, Math.max(rx, 0.7 * k), ry, 0, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.fillStyle = YELLOW
+                ctx.beginPath()
+                ctx.ellipse(wx, gy - ry, Math.max(rx * 0.75, 0.35 * k), ry * 0.78, 0, 0, Math.PI * 2)
                 ctx.fill()
             }
 
-            // body
-            ctx.fillStyle = facing < -0.3 ? shade(color, 0.7) : color
-            ctx.strokeStyle = "#333"
-            ctx.lineWidth = 1
-            roundRect(cx - bw / 2, top, bw, bh, Math.min(4, k))
-            ctx.fill()
-            ctx.stroke()
-
-            // ZIP LEDs along the bottom edge when facing the audience (grey when off)
+            // front face: distance sensor eyes and LEDs 0 and 1 (grey when off)
             if (facing > 0.3) {
-                const n = 4
-                for (let i = 0; i < n; i++) {
-                    const lx = cx - bw * 0.3 + (bw * 0.6 * i) / (n - 1)
-                    ctx.fillStyle = "#fff"
+                const eyeY = boardTop - MOTOR_H * k * 0.2
+                ctx.fillStyle = "#1565c0"
+                ctx.fillRect(cx - 2.4 * k * cosT, eyeY - 0.7 * k, 4.8 * k * cosT, 1.4 * k)
+                for (const side of [-1, 1]) {
+                    ctx.fillStyle = "#cfd8dc"
+                    ctx.strokeStyle = "#546e7a"
                     ctx.beginPath()
-                    ctx.arc(lx, top + bh * 0.72, Math.max(1.5, k * 0.45), 0, Math.PI * 2)
+                    ctx.arc(cx + side * 1.3 * k * cosT, eyeY, Math.max(1.5, 0.85 * k), 0, Math.PI * 2)
                     ctx.fill()
+                    ctx.stroke()
                     ctx.fillStyle = led || "#9e9e9e"
-                    ctx.beginPath()
-                    ctx.arc(lx, top + bh * 0.72, Math.max(1, k * 0.3), 0, Math.PI * 2)
-                    ctx.fill()
+                    ctx.fillRect(cx + side * 2.7 * k * cosT - 0.5 * k, boardTop + 0.5 * k, Math.max(2, k), Math.max(1.5, 0.8 * k))
                 }
             }
 
-            // arms
+            // arms, from the servos on the crossbar
             if (r.arms?.length) {
-                MOVE_ARMS.shoulders.forEach((sh, i) => {
+                shoulders.forEach(({ sh, w }, i) => {
                     const a = r.arms![i]
                     if (a === undefined || a === null) return
-                    const shoulder = toWorld(sh.x, sh.y)
-                    const sx = cx + shoulder.x * k
-                    const sy = top + bh * 0.25
+                    const sx = cx + w.x * k
+                    const sy = shoulderY
                     const L = MOVE_ARMS.length
                     let ex: number, ey: number
-                    const mode = swing[i] ?? "flat"
+                    const mode = swing[i] ?? "lift"
                     if (mode === "flat") {
                         // flat swing: only the left-right part is visible from the front
                         const rad = (a * Math.PI) / 180
@@ -199,7 +229,7 @@ export function init(opts: AudienceOptions) {
                     ctx.moveTo(sx, sy)
                     ctx.lineTo(ex, ey)
                     ctx.stroke()
-                    ctx.strokeStyle = "#8a8a8a"
+                    ctx.strokeStyle = "#bdbdbd" // light grey LEGO beam
                     ctx.lineWidth = Math.max(2, MOVE_ARMS.width * k)
                     ctx.beginPath()
                     ctx.moveTo(sx, sy)

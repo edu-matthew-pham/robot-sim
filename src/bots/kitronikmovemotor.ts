@@ -15,10 +15,10 @@ const spec: BotSpec = {
     silkColor: "#1a1a1a",
     chassis: {
         shape: "box",
-        size: { x: 7.0, y: 11.0 }, // cm, body without wheels
+        size: { x: 6.6, y: 11.0 }, // cm, board without wheels
     },
-    // separation = gap between the inner faces of the wheels
-    wheels: toWheels({ separation: 7.0, diameter: 4.2, width: 1.0, y: 2.5 }),
+    // separation = gap between the inner faces of the wheels (90 mm wide overall)
+    wheels: toWheels({ separation: 6.6, diameter: 6.0, width: 1.2, y: 0.5 }),
     rangeSensor: {
         beamAngle: 25,
         maxRange: 40,

@@ -15,6 +15,7 @@ import * as Protocol from "./engine/external/protocol"
 import { RobotState, sendSensors as sendSensorsTo } from "./bridge/makecode"
 import { ArmSwing, drawArms } from "./robot/arms"
 import { drawLeds, DEFAULT_BODY_COLOR } from "./robot/leds"
+import { drawSkin } from "./robot/skin"
 
 export const MAX_ROBOTS = 6
 const REAL_SLOTS = 2 // MakeCode's simulator runs at most two micro:bits
@@ -26,7 +27,7 @@ export type CrewSettings = {
 }
 
 export const defaultCrew = (): CrewSettings => ({
-    robots: Array.from({ length: MAX_ROBOTS }, () => ({ body: DEFAULT_BODY_COLOR, arms: ["flat", "flat"] })),
+    robots: Array.from({ length: MAX_ROBOTS }, () => ({ body: DEFAULT_BODY_COLOR, arms: ["lift", "lift"] })),
     copies: { count: 0, source: 0 },
 })
 
@@ -101,6 +102,7 @@ export class Crew {
             bot = sim.spawnBot(id, this.spec(productId), this.spawns()[slot % this.spawns().length])
             // the body keeps its own colour; `robot set color` lights the LEDs
             bot?.setColor("general", this.settings.robots[slot].body)
+            if (bot) drawSkin(bot)
         }
         return bot
     }
