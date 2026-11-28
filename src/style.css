@@ -78,7 +78,7 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
     display: grid; place-items: center; font-size: 11px; font-weight: 600; transition: background 80ms;
 }
 #beat-bar .beat-dots span.on { background: #e6007e; color: #fff; }
-#beat-bar .beat-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#beat-bar .beat-text { line-height: 1.3; }
 #beat-bar.idle .beat-text { color: #999; font-style: italic; }
 #app.expanded #beat-bar { grid-column: 2; color: #ddd; }
 #app.expanded #beat-bar .beat-dots span { background: #3a3542; color: #aaa; }
