@@ -282,21 +282,34 @@ function sensorText(r: { line: number[]; distance: number } | undefined, used: n
 
 // --- Our micro:bit simulator (MakeCode run page, server mode) -------------------
 
-let runnerReady = false
 let current: Editor.ProjectFiles | undefined // latest program from the editor
 let stopped = false
 let lastSent = ""
+let toRun: Editor.ProjectFiles | undefined // sent once the run page has (re)loaded
 
+/**
+ * Runs a program on our micro:bit. The run page is reloaded every time: sending
+ * a second program into an already-running page leaves an old simulator frame
+ * behind, which pushes the board down.
+ */
 function simulate(files: Editor.ProjectFiles, force = false) {
-    if (stopped || !runnerReady) return
+    if (stopped) return
     const key = (files["main.ts"] ?? "") + (files["pxt.json"] ?? "")
     if (key === lastSent && !force) return // e.g. only block positions changed
     lastSent = key
     messages = 0
     resetStage()
-    statusEl.textContent = "Running…"
-    microbit.contentWindow?.postMessage({ type: "simulateproject", project: files }, "*")
+    statusEl.textContent = "Starting…"
+    toRun = files
+    microbit.src = RUN_URL
 }
+
+microbit.addEventListener("load", () => {
+    if (!toRun || stopped) return
+    statusEl.textContent = "Running…"
+    microbit.contentWindow?.postMessage({ type: "simulateproject", project: toRun }, "*")
+    toRun = undefined
+})
 
 let debounce = 0
 function onProject(files: Editor.ProjectFiles, id: string) {
@@ -318,10 +331,10 @@ function setStopped(on: boolean) {
     btn.classList.toggle("stopped", on)
 }
 
-/** Stop: reload the micro:bit page so the program ends, and clear the stage */
+/** Stop: reload the micro:bit page empty so the program ends, and clear the stage */
 function stopProgram() {
     setStopped(true)
-    runnerReady = false
+    toRun = undefined
     lastSent = ""
     microbit.src = RUN_URL
     resetStage()
@@ -338,12 +351,6 @@ $("restart").addEventListener("click", () => {
     setStopped(false)
     if (current) simulate(current, true)
 })
-
-microbit.addEventListener("load", () => {
-    runnerReady = true
-    if (current) simulate(current, true)
-})
-microbit.src = RUN_URL
 
 // --- MakeCode editor -----------------------------------------------------------------
 
