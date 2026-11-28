@@ -41,6 +41,46 @@ function saveProject(p: Project) {
     }
 }
 
+/** A complete project the editor can open; blocks come from decompiling main.ts. */
+function starterProject(opts: EditorOptions): Project {
+    const id = (crypto as any).randomUUID?.() ?? `rs-${Date.now()}-${Math.round(Math.random() * 1e9)}`
+    const now = Math.round(Date.now() / 1000)
+    const files = ["main.blocks", "main.ts", "README.md"]
+    return {
+        header: {
+            id,
+            name: "Dance robot",
+            meta: {},
+            editor: "blocksprj",
+            pubId: "",
+            pubCurrent: false,
+            target: "microbit",
+            recentUse: now,
+            modificationTime: now,
+            path: "dance-robot",
+            blobCurrent: false,
+            isDeleted: false,
+            githubCurrent: false,
+        },
+        text: {
+            "pxt.json": JSON.stringify(
+                {
+                    name: "Dance robot",
+                    description: "",
+                    dependencies: { core: "*", radio: "*", microphone: "*", ...opts.dependencies },
+                    files,
+                    preferredEditor: "blocksprj",
+                },
+                null,
+                4
+            ),
+            "main.ts": opts.starterTs,
+            "main.blocks": "",
+            "README.md": " ",
+        },
+    }
+}
+
 export function init(opts: EditorOptions) {
     const { iframe } = opts
     let nextId = 1
@@ -56,23 +96,17 @@ export function init(opts: EditorOptions) {
         if (msg?.type !== "pxthost") return
         switch (msg.action) {
             case "workspacesync": {
-                const projects = loadProjects()
+                let projects = loadProjects()
+                if (!projects.length) {
+                    projects = [starterProject(opts)]
+                    saveProject(projects[0])
+                }
                 current = projects[0]
                 reply(msg, { projects, editor: { searchBar: false } })
                 break
             }
             case "workspaceloaded": {
                 if (current) send({ action: "openheader", headerId: current.header.id })
-                else
-                    send({
-                        action: "newproject",
-                        options: {
-                            name: "Dance robot",
-                            dependencies: opts.dependencies,
-                            filesOverride: { "main.ts": opts.starterTs },
-                            preferredEditor: "blocksprj",
-                        },
-                    })
                 if (msg.response) reply(msg, {})
                 break
             }
