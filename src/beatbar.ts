@@ -80,7 +80,10 @@ function render() {
     }
     const counts = Math.max(1, Math.round(move.counts))
     const n = Math.max(1, beats - moveStartBeat)
-    if (n > counts + 2) {
+    // only spins can run past their counts (they always finish the turn);
+    // anything else past its counts means the routine has finished
+    const overrun = move.move.startsWith("spin") && n <= counts + 2
+    if (n > counts && !overrun) {
         // nothing new for a while after the last move: the routine has finished
         dots.forEach((d) => d.classList.remove("on"))
         textEl.textContent = `${move.bpm} bpm · end of routine`
