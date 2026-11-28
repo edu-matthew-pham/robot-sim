@@ -152,6 +152,13 @@ export function init(opts: EditorOptions) {
                 if (msg.response) reply(msg, {})
                 break
             }
+            case "simevent": {
+                // the editor's own simulator isn't wired to the stage; if a student
+                // opens it, collapse it again so only ours is in view
+                if (msg.subtype === "started") send({ action: "hidesimulator" })
+                if (msg.response) reply(msg, {})
+                break
+            }
             case "workspacereset": {
                 try {
                     localStorage.removeItem(STORE_KEY)

@@ -5,13 +5,10 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 /* MakeCode-style layout: simulator column on the left, editor fills the rest */
 #app { display: flex; height: 100vh; }
 #sim-panel {
-    position: relative; z-index: 2;
     width: 340px; flex: none; display: flex; flex-direction: column; gap: 6px;
     padding: 8px; background: #e9eef2; border-right: 1px solid #c9d1d8; overflow-y: auto;
 }
-/* The editor's own simulator is collapsed but keeps a small "show" tab on its
-   left edge; slide the editor under our panel so students can't open it. */
-#editor { flex: 1; border: 0; min-width: 0; background: #fff; margin-left: -24px; }
+#editor { flex: 1; border: 0; min-width: 0; background: #fff; }
 
 #stage-wrap { position: relative; width: 100%; aspect-ratio: 3 / 2; flex: none; }
 #stage { width: 100%; height: 100%; border-radius: 6px; overflow: hidden; background: #2a2430; color: #f99; font-size: 12px; }
