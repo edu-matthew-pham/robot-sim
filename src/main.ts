@@ -89,21 +89,52 @@ setInterval(() => {
 }, 250)
 
 // --- Code runner ------------------------------------------------------------
+//
+// MakeCode's run page in server mode waits for a "simulateproject" message,
+// so the program never goes in the web address (long code there gets blocked).
+
+const RUN_URL = `${MAKECODE_RUN}?server=1&nofooter=1`
+let frameReady = false
+let pending = false
+
+function project() {
+    const dependencies: { [name: string]: string } = { core: "*", radio: "*" }
+    for (const entry of depsEl.value.split(",")) {
+        const i = entry.indexOf("=")
+        if (i > 0) dependencies[entry.slice(0, i).trim()] = entry.slice(i + 1).trim()
+    }
+    return {
+        "main.ts": codeEl.value,
+        "pxt.json": JSON.stringify({ name: "robot-sim", dependencies, files: ["main.ts"] }),
+    }
+}
+
+function send() {
+    frame.contentWindow?.postMessage({ type: "simulateproject", project: project() }, "*")
+    statusEl.textContent = "Starting MakeCode…"
+}
 
 function run() {
     messages = 0
     latest.clear()
-    statusEl.textContent = "Loading MakeCode…"
     logEl.textContent = ""
     resetStage()
-    const url =
-        `${MAKECODE_RUN}?nofooter=1&code=${encodeURIComponent(codeEl.value)}` +
-        `&deps=${encodeURIComponent(depsEl.value)}`
-    frame.src = url
+    if (frameReady) send()
+    else pending = true
 }
+
+frame.addEventListener("load", () => {
+    frameReady = true
+    if (pending) {
+        pending = false
+        send()
+    }
+})
 
 const params = new URLSearchParams(location.search)
 codeEl.value = params.get("code") ?? DEFAULT_CODE
 depsEl.value = params.get("deps") ?? DEFAULT_DEPS
 $("run").addEventListener("click", run)
+statusEl.textContent = "Loading MakeCode…"
+frame.src = RUN_URL
 run()
