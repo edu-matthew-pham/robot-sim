@@ -3,7 +3,9 @@
  *
  * In this mode the editor asks this page for its projects (workspacesync),
  * reports every change (workspacesave), and accepts commands such as
- * newproject and hidesimulator. See pxt-core localtypings/pxteditor.d.ts.
+ * newproject and hidesimulator. tutorialview=old keeps MakeCode's tutorial
+ * layout that lets the simulator collapse (the newer one gives it a fixed
+ * column on wide screens). See pxt-core localtypings/pxteditor.d.ts.
  */
 
 export type ProjectFiles = { [file: string]: string }
@@ -155,7 +157,12 @@ export function init(opts: EditorOptions) {
             case "simevent": {
                 // the editor's own simulator isn't wired to the stage; if a student
                 // opens it, collapse it again so only ours is in view
-                if (msg.subtype === "started") send({ action: "hidesimulator" })
+                // The editor runs its own copy of the program; our micro:bit
+                // frame is the one that drives the stage, so stop this one.
+                if (msg.subtype === "started") {
+                    send({ action: "stopsimulator", unload: true })
+                    send({ action: "hidesimulator" })
+                }
                 if (msg.response) reply(msg, {})
                 break
             }
@@ -171,5 +178,5 @@ export function init(opts: EditorOptions) {
         }
     })
 
-    iframe.src = `${opts.editorUrl}/?controller=1&ws=iframe`
+    iframe.src = `${opts.editorUrl}/?controller=1&ws=iframe&tutorialview=old`
 }
