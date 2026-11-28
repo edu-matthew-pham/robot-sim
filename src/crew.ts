@@ -2,7 +2,8 @@
  * The dance crew: which robot is which, each robot's settings, and copies.
  *
  * - Robots are numbered by micro:bit: Robot 1 is the first board, Robot 2 the
- *   second (MakeCode adds it when the code uses radio).
+ *   second (robotsim adds it when the code uses radio). In radio programs a
+ *   robot only appears once it moves, so the conductor doesn't stand on stage.
  * - Copies repeat one robot's moves from other start spots, so a class sees a
  *   synchronised group. They move but don't sense; only real robots do.
  * - Each robot (real or copy) has its own body colour and arm mountings.
@@ -37,6 +38,13 @@ export class Crew {
     settings: CrewSettings = defaultCrew()
     private slotByDevice = new Map<number, number>()
     private robots = new Map<number, CrewRobot>() // by slot
+    private active = new Set<number>() // device ids that have moved
+    /**
+     * Radio programs: a robot only appears once it moves or lights up. The same
+     * program runs on every micro:bit, so the conductor's robot would otherwise
+     * stand on the stage doing nothing.
+     */
+    onlyWhenActive = false
 
     constructor(
         private getSim: () => Simulation | undefined,
@@ -55,9 +63,15 @@ export class Crew {
     reset() {
         this.slotByDevice.clear()
         this.robots.clear()
+        this.active.clear()
     }
 
     onState(state: RobotState, frameIndex: number) {
+        if (this.onlyWhenActive && !this.active.has(state.deviceId)) {
+            const moved = !!state.motorLeft || !!state.motorRight || !!state.color
+            if (!moved) return
+            this.active.add(state.deviceId)
+        }
         const sim = this.getSim()
         let slot = this.slotByDevice.get(state.deviceId)
         if (slot === undefined) {

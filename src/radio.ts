@@ -20,12 +20,41 @@ type Boards = () => (HTMLIFrameElement | null)[]
 
 let lastKey = ""
 let lastAt = 0
+let queue: any[] = [] // packets for the second board while it starts
+let secondReady = false
 
-export function init(boards: Boards) {
+export type RadioOptions = {
+    boards: Boards
+    /** Start the second board (first radio packet from board 1) */
+    startSecond: () => void
+}
+
+/** A new run: the second board isn't running yet */
+export function reset() {
+    queue = []
+    secondReady = false
+}
+
+/** The second board's program is running: deliver anything held for it */
+export function secondStarted(boards: Boards) {
+    if (secondReady) return
+    secondReady = true
+    const held = queue
+    queue = []
+    for (const d of held) deliver(boards()[1], d)
+}
+
+function deliver(b: HTMLIFrameElement | null | undefined, d: any) {
+    const w = b?.contentWindow
+    if (!w) return
+    for (let f = 0; f < w.frames.length; f++) w.frames[f].postMessage(d, "*")
+}
+
+export function init(opts: RadioOptions) {
     window.addEventListener("message", (ev) => {
         const d = ev.data
         if (d?.type !== "radiopacket") return
-        const list = boards()
+        const list = opts.boards()
         const from = list.findIndex((b) => b?.contentWindow === ev.source)
         if (from < 0) return
         // drop the duplicate copy the run page sends
@@ -34,10 +63,15 @@ export function init(boards: Boards) {
         if (key === lastKey && now - lastAt < 100) return
         lastKey = key
         lastAt = now
+        if (from === 0 && !secondReady) {
+            // like MakeCode: the first radio message brings in the second micro:bit,
+            // and messages wait until its program is running
+            if (!queue.length) opts.startSecond()
+            queue.push(d)
+            return
+        }
         list.forEach((b, i) => {
-            if (i === from || !b?.contentWindow) return
-            const w = b.contentWindow
-            for (let f = 0; f < w.frames.length; f++) w.frames[f].postMessage(d, "*")
+            if (i !== from) deliver(b, d)
         })
     })
 }

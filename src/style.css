@@ -39,6 +39,10 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #microbit2 { display: none; }
 #microbit-wrap.two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; aspect-ratio: 2.5 / 1; }
 #microbit-wrap.two #microbit2 { display: block; }
+#board-labels { display: none; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: -4px; flex: none;
+    font-size: 11px; color: #666; text-align: center; }
+#microbit-wrap.two + #board-labels { display: grid; }
+#app.expanded #board-labels { grid-column: 2; color: #bbb; }
 
 #status { color: #555; font-size: 12px; }
 #data summary { cursor: pointer; color: #555; font-size: 12px; }
@@ -47,10 +51,10 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 /* Full screen, like MakeCode Arcade: stage large, micro:bit in a side column */
 #app.expanded #sim-panel {
     position: fixed; inset: 0; z-index: 10; width: auto;
-    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto auto auto auto auto 1fr;
+    display: grid; grid-template-columns: 1fr 280px; grid-template-rows: auto auto auto auto auto auto auto auto 1fr;
     gap: 10px; padding: 12px; background: #1b1820;
 }
-#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 8; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
+#app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 9; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
 #app.expanded #microbit-wrap { grid-column: 2; }
 #app.expanded #status, #app.expanded #data { grid-column: 2; }
 #app.expanded #status, #app.expanded #data summary { color: #bbb; }

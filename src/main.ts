@@ -315,7 +315,27 @@ let stopped = false
 let lastSent = ""
 let toRun: (Editor.ProjectFiles | undefined)[] = [] // per board, sent once its run page has (re)loaded
 
-Radio.init(() => boards)
+Radio.init({ boards: () => boards, startSecond: startSecondBoard })
+
+let secondTimer = 0
+/** Brings in micro:bit 2, running the same program (first radio message) */
+function startSecondBoard() {
+    if (!current || stopped) return
+    $("microbit-wrap").classList.add("two")
+    toRun[1] = current
+    microbit2.src = RUN_URL
+    // fallback if its program never reports in
+    clearTimeout(secondTimer)
+    secondTimer = window.setTimeout(() => Radio.secondStarted(() => boards), 5000)
+}
+// micro:bit 2's program is running once it sends anything
+window.addEventListener("message", (ev) => {
+    if (ev.source === microbit2.contentWindow && ev.data?.type === "messagepacket") {
+        // a short wait so its "on radio received" handlers are set up
+        clearTimeout(secondTimer)
+        secondTimer = window.setTimeout(() => Radio.secondStarted(() => boards), 300)
+    }
+})
 
 /**
  * Runs a program on our micro:bit(s). The run page is reloaded every time: sending
@@ -332,11 +352,15 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Starting…"
-    const two = Radio.usesRadio(files["main.ts"])
-    $("microbit-wrap").classList.toggle("two", two)
-    toRun = [files, two ? files : undefined]
+    // radio programs: micro:bit 2 joins with the first radio message (like MakeCode),
+    // and robots only appear once they move (the conductor never does)
+    crew!.onlyWhenActive = Radio.usesRadio(files["main.ts"])
+    Radio.reset()
+    clearTimeout(secondTimer)
+    $("microbit-wrap").classList.remove("two")
+    toRun = [files, undefined]
     microbit.src = RUN_URL
-    microbit2.src = two ? RUN_URL : "about:blank"
+    microbit2.src = "about:blank"
 }
 
 boards.forEach((b, i) =>
@@ -376,6 +400,8 @@ function stopProgram() {
     lastSent = ""
     microbit.src = RUN_URL
     microbit2.src = "about:blank"
+    $("microbit-wrap").classList.remove("two")
+    Radio.reset()
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Stopped"
