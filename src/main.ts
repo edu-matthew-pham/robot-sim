@@ -5,7 +5,7 @@ import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 
 const MAKECODE_RUN = "https://makecode.microbit.org/---run"
-const DEFAULT_DEPS = "microbit-robot=github:edu-matthew-pham/microbit-robot#v2.9.0"
+const DEFAULT_DEPS = "microbit-robot=github:edu-matthew-pham/microbit-robot#v2.9.1"
 
 const DEFAULT_CODE = `robot.kitronikMoveMotor.start()
 robot.setColor(0xff00ff)
