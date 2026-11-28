@@ -39,6 +39,7 @@ export class Crew {
     private slotByDevice = new Map<number, number>()
     private robots = new Map<number, CrewRobot>() // by slot
     private active = new Set<number>() // device ids that have moved
+    private firstColor = new Map<number, number>() // light colour when first seen
     /**
      * Radio programs: a robot only appears once it moves or lights up. The same
      * program runs on every micro:bit, so the conductor's robot would otherwise
@@ -64,11 +65,16 @@ export class Crew {
         this.slotByDevice.clear()
         this.robots.clear()
         this.active.clear()
+        this.firstColor.clear()
     }
 
     onState(state: RobotState, frameIndex: number) {
         if (this.onlyWhenActive && !this.active.has(state.deviceId)) {
-            const moved = !!state.motorLeft || !!state.motorRight || !!state.color
+            // `robot start` turns the lights blue, so only a later change counts
+            const first = this.firstColor.get(state.deviceId)
+            if (first === undefined) this.firstColor.set(state.deviceId, state.color ?? 0)
+            const relit = first !== undefined && (state.color ?? 0) !== first
+            const moved = !!state.motorLeft || !!state.motorRight || relit
             if (!moved) return
             this.active.add(state.deviceId)
         }
