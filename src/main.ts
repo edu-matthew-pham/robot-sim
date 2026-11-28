@@ -32,27 +32,38 @@ const logEl = $("log")
 
 // --- Simulation -----------------------------------------------------------
 
-const sim = Simulation.instance
+let sim: Simulation | undefined
+let stageError = ""
 function resetStage() {
+    if (!sim) return
     sim.stop()
     sim.clear()
     sim.loadMap(Stage.create())
     sim.start()
 }
-resetStage()
-stageEl.append(sim.renderer.handle as HTMLCanvasElement)
-
-// Drag robots around with the mouse
-const canvas = sim.renderer.handle as HTMLCanvasElement
-canvas.addEventListener("mousedown", (e) => e.button === 0 && sim.mouseDown(Vec2.like(e.offsetX, e.offsetY)))
-canvas.addEventListener("mousemove", (e) => sim.mouseMove(Vec2.like(e.offsetX, e.offsetY)))
-canvas.addEventListener("mouseup", (e) => e.button === 0 && sim.mouseUp(Vec2.like(e.offsetX, e.offsetY)))
+try {
+    sim = Simulation.instance
+    resetStage()
+    const canvas = sim.renderer.handle as HTMLCanvasElement
+    stageEl.append(canvas)
+    // Drag robots around with the mouse
+    const s = sim
+    canvas.addEventListener("mousedown", (e) => e.button === 0 && s.mouseDown(Vec2.like(e.offsetX, e.offsetY)))
+    canvas.addEventListener("mousemove", (e) => s.mouseMove(Vec2.like(e.offsetX, e.offsetY)))
+    canvas.addEventListener("mouseup", (e) => e.button === 0 && s.mouseUp(Vec2.like(e.offsetX, e.offsetY)))
+} catch (e: any) {
+    sim = undefined
+    stageError = `Stage could not start (${e?.message ?? e}). This browser may not support WebGL.`
+    stageEl.textContent = stageError
+    console.error(e)
+}
 
 // --- MakeCode bridge --------------------------------------------------------
 
 let messages = 0
 const latest = new Map<number, MakeCode.RobotState>()
 MakeCode.init({
+    sim,
     bots: { [kitronikMoveMotor.productId]: kitronikMoveMotor },
     fallback: kitronikMoveMotor,
     onRestart: resetStage,
@@ -65,7 +76,7 @@ MakeCode.init({
 // Refresh the debug log a few times a second, not on every message
 setInterval(() => {
     if (!messages) return
-    statusEl.textContent = `Connected: ${latest.size} robot(s), ${messages} messages`
+    statusEl.textContent = `Connected: ${latest.size} robot(s), ${messages} messages` + (stageError ? " (stage not running)" : "")
     logEl.textContent = [...latest.values()]
         .map(
             (s) =>

@@ -6,7 +6,7 @@ h1 { font-size: 1.1rem; margin: 0; }
 #status { color: #aaa; }
 main { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; padding: 1rem; height: calc(100vh - 3rem); }
 #stage-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-#stage { width: 100%; aspect-ratio: 3 / 2; background: #000; border-radius: 6px; overflow: hidden; }
+#stage { width: 100%; aspect-ratio: 3 / 2; background: #000; color: #f99; padding: 0; border-radius: 6px; overflow: hidden; }
 #stage canvas { display: block; }
 #log { flex: 1; margin: 0; overflow: auto; font-size: 12px; color: #9c9; background: #0d0b0f; padding: 0.5rem; border-radius: 6px; }
 #code-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }

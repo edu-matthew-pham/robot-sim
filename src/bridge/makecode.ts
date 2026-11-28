@@ -16,6 +16,8 @@ export type RobotState = Protocol.robot.robots.RobotSimStateMessage & {
 }
 
 export type BridgeOptions = {
+    /** The simulation to drive; undefined if the stage failed to start */
+    sim?: Simulation
     /** Robot models by product ID */
     bots: { [productId: number]: BotSpec }
     /** Model to use when a product ID is unknown */
@@ -44,16 +46,17 @@ export function init(opts: BridgeOptions) {
 }
 
 function handleState(state: RobotState, srcFrameIndex: number, opts: BridgeOptions) {
-    const sim = Simulation.instance
     // A new run id from the primary micro:bit means the program restarted
     if (srcFrameIndex <= 0 && currRunId !== state.id) {
         currRunId = state.id
         opts.onRestart?.()
     }
+    opts.onState?.(state)
+    if (!opts.sim) return
+    const sim = opts.sim
     const spec = opts.bots[state.productId] ?? opts.fallback
     const bot = sim.bot(state.deviceId) ?? sim.spawnBot(state.deviceId, spec)
     if (!bot) return
     bot.setMotors(state.motorLeft, state.motorRight)
     bot.setColor("general", state.color)
-    opts.onState?.(state)
 }
