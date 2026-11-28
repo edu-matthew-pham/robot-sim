@@ -41,6 +41,7 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #microbit-wrap.two #microbit2 { display: block; }
 #board-labels { display: none; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: -4px; flex: none;
     font-size: 11px; color: #666; text-align: center; }
+#board-labels select { font-size: 11px; }
 #microbit-wrap.two + #board-labels { display: grid; }
 #app.expanded #board-labels { grid-column: 2; color: #bbb; }
 

@@ -7,7 +7,7 @@ import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 import * as Editor from "./bridge/editor"
 import { ArmSwing, ARM_SWINGS } from "./robot/arms"
-import { Crew, CrewSettings, defaultCrew, robotName, MAX_ROBOTS } from "./crew"
+import { Crew, CrewSettings, defaultCrew, MAX_ROBOTS, ROLE_OPTIONS } from "./crew"
 import * as Audience from "./views/audience"
 import { STAGE } from "./maps/stage"
 import { obstacle } from "./maps/obstacles"
@@ -138,8 +138,10 @@ function loadCrew() {
     crew!.settings = {
         robots: d.robots.map((r, i) => ({ ...r, ...(saved?.robots?.[i] ?? {}) })),
         copies: { ...d.copies, ...(saved?.copies ?? {}) },
+        roles: saved?.roles,
     }
     renderCrewControls()
+    renderRoles()
 }
 function saveCrew() {
     try {
@@ -164,6 +166,7 @@ sourceSel.addEventListener("change", () => {
 const crewBody = document.querySelector("#crew-list tbody") as HTMLTableSectionElement
 let crewShown = ""
 function renderCrewControls(force = true) {
+    for (let i = 0; i < sourceSel.options.length; i++) sourceSel.options[i].text = crew!.name({ slot: i })
     copiesSel.value = String(crew!.settings.copies.count)
     sourceSel.value = String(crew!.settings.copies.source)
     const robots = crew!.list()
@@ -179,7 +182,7 @@ function renderCrewControls(force = true) {
         const set = crew!.settings.robots[r.slot]
         const tr = document.createElement("tr")
         const name = document.createElement("td")
-        name.textContent = robotName(r)
+        name.textContent = crew!.name(r)
         const bodyTd = document.createElement("td")
         const body = document.createElement("input")
         body.type = "color"
@@ -233,7 +236,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
         pre.textContent =
             [...seen.entries()].map(([k, n]) => `${k} × ${n}`).join("\n") +
             "\nbeat gaps (ms): " + BeatBar.gaps.join(" ") +
-            "\nradio program: " + crew!.onlyWhenActive +
+            "\nradio program: " + crew!.radio + ", roles " + crew!.roleOf(0) + " " + crew!.roleOf(1) +
             (last.length ? "\n--- errors:\n" + last.join("\n") : "")
     }, 500)
 }
@@ -251,6 +254,46 @@ window.addEventListener("message", (ev) => {
         console.error(e)
     }
 })
+
+// --- Roles: conductor or dancer number, per micro:bit -----------------------------
+
+/**
+ * Tells each micro:bit its dancer number (0 for the conductor), for the Dance
+ * blocks' `dancer number`. Sent when a board's program first reports in, and
+ * whenever a role changes.
+ */
+let roleSent = [false, false]
+function sendRole(board: number) {
+    const w = boards[board].contentWindow
+    if (!w) return
+    const data = new TextEncoder().encode(JSON.stringify({ type: "role", dancer: crew!.roleOf(board) }))
+    for (let f = 0; f < w.frames.length; f++) w.frames[f].postMessage({ type: "messagepacket", channel: "dance", data }, "*")
+    roleSent[board] = true
+}
+window.addEventListener("message", (ev) => {
+    const b = boardOf(ev.source)
+    if (b >= 0 && !roleSent[b] && ev.data?.type === "messagepacket") sendRole(b)
+})
+
+const roleSels = [0, 1].map((i) => {
+    const sel = document.createElement("select")
+    sel.title = `Role of micro:bit ${i + 1}`
+    for (const o of ROLE_OPTIONS) sel.add(new Option(o.label, String(o.value)))
+    sel.addEventListener("change", () => {
+        crew!.setRole(i, Number(sel.value))
+        saveCrew()
+        renderCrewControls()
+        sendRole(i)
+        resetStage() // the conductor leaves the stage, a dancer joins
+    })
+    const label = document.createElement("label")
+    label.append(`micro:bit ${i + 1} `, sel)
+    return { sel, label }
+})
+$("board-labels").replaceChildren(...roleSels.map((r) => r.label))
+function renderRoles() {
+    roleSels.forEach((r, i) => (r.sel.value = String(crew!.roleOf(i))))
+}
 
 // --- Robot messages from the micro:bit simulator --------------------------------
 
@@ -292,7 +335,7 @@ setInterval(() => {
         .map((r) => {
             const s = r.state
             return (
-                `${robotName(r)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
+                `${crew!.name(r)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
                 `LEDs #${(s.color ?? 0).toString(16).padStart(6, "0")}, ` +
                 `arms ${s.arms?.length ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "–"}` +
                 (r.copyOf === undefined ? sensorText(sensorReadings.get(r.slot), s.sensors ?? 0) : "")
@@ -353,9 +396,10 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Starting…"
-    // radio programs: micro:bit 2 joins with the first radio message (like MakeCode),
-    // and robots only appear once they move (the conductor never does)
-    crew!.onlyWhenActive = Radio.usesRadio(files["main.ts"])
+    // radio programs: micro:bit 2 joins with the first radio message (like MakeCode)
+    crew!.radio = Radio.usesRadio(files["main.ts"])
+    roleSent = [false, false]
+    renderRoles()
     Radio.reset()
     clearTimeout(secondTimer)
     $("microbit-wrap").classList.remove("two")

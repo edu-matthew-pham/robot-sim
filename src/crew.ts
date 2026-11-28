@@ -1,9 +1,12 @@
 /**
  * The dance crew: which robot is which, each robot's settings, and copies.
  *
- * - Robots are numbered by micro:bit: Robot 1 is the first board, Robot 2 the
- *   second (robotsim adds it when the code uses radio). In radio programs a
- *   robot only appears once it moves, so the conductor doesn't stand on stage.
+ * - Each micro:bit has a role: conductor, dancer 1 or dancer 2. Every board
+ *   runs the same program (like MakeCode and real robots), and the Dance
+ *   blocks' `dancer number` tells the code which dancer it is. The conductor
+ *   is just a micro:bit in someone's hand, so it never appears on stage.
+ *   Radio programs get a second micro:bit (micro:bit 1 conductor, micro:bit 2
+ *   dancer 1 by default); other programs have one board, dancer 1.
  * - Copies repeat one robot's moves from other start spots, so a class sees a
  *   synchronised group. They move but don't sense; only real robots do.
  * - Each robot (real or copy) has its own body colour and arm mountings.
@@ -22,8 +25,18 @@ export const MAX_ROBOTS = 6
 const REAL_SLOTS = 2 // MakeCode's simulator runs at most two micro:bits
 
 export type RobotSettings = { body: number; arms: [ArmSwing, ArmSwing] }
+/** 0 = conductor, 1 or 2 = dancer number */
+export type Role = number
+export const ROLE_OPTIONS: { value: Role; label: string }[] = [
+    { value: 0, label: "Conductor" },
+    { value: 1, label: "Dancer 1" },
+    { value: 2, label: "Dancer 2" },
+]
+
 export type CrewSettings = {
     robots: RobotSettings[]
+    /** role per micro:bit; missing means the default for the program */
+    roles?: Role[]
     copies: { count: number; source: number } // source is a real robot's slot
 }
 
@@ -38,13 +51,26 @@ export class Crew {
     settings: CrewSettings = defaultCrew()
     private slotByDevice = new Map<number, number>()
     private robots = new Map<number, CrewRobot>() // by slot
-    private active = new Set<number>() // device ids that have moved
-    /**
-     * Radio programs: a robot only appears once it moves or lights up. The same
-     * program runs on every micro:bit, so the conductor's robot would otherwise
-     * stand on the stage doing nothing.
-     */
-    onlyWhenActive = false
+    /** The program uses radio (so there are two micro:bits) */
+    radio = false
+
+    /** Role of a micro:bit (board 0 or 1) */
+    roleOf(board: number): Role {
+        const saved = this.settings.roles?.[board]
+        if (saved !== undefined) return saved
+        return this.radio ? [0, 1][board] ?? 1 : 1
+    }
+
+    setRole(board: number, role: Role) {
+        const roles = [this.roleOf(0), this.roleOf(1)]
+        roles[board] = role
+        this.settings.roles = roles
+    }
+
+    /** Display name: Dancer n, or Copy of Dancer n */
+    name(r: { slot: number; copyOf?: number }) {
+        return r.copyOf === undefined ? `Dancer ${this.roleOf(r.slot)}` : `Copy of Dancer ${this.roleOf(r.copyOf)}`
+    }
 
     constructor(
         private getSim: () => Simulation | undefined,
@@ -63,18 +89,11 @@ export class Crew {
     reset() {
         this.slotByDevice.clear()
         this.robots.clear()
-        this.active.clear()
     }
 
     onState(state: RobotState, frameIndex: number) {
-        if (this.onlyWhenActive && !this.active.has(state.deviceId)) {
-            // `robot start` fades the lights up to blue, so blue-only colours don't count
-            const c = state.color ?? 0
-            const relit = (c & 0xffff00) !== 0
-            const moved = !!state.motorLeft || !!state.motorRight || relit
-            if (!moved) return
-            this.active.add(state.deviceId)
-        }
+        // the conductor is a micro:bit in someone's hand, not a robot
+        if (this.roleOf(Math.min(frameIndex, REAL_SLOTS - 1)) === 0) return
         const sim = this.getSim()
         let slot = this.slotByDevice.get(state.deviceId)
         if (slot === undefined) {
@@ -147,5 +166,5 @@ export class Crew {
 
 
 export function robotName(r: { slot: number; copyOf?: number }) {
-    return r.copyOf === undefined ? `Robot ${r.slot + 1}` : `Copy of Robot ${r.copyOf + 1}`
+    return r.copyOf === undefined ? `Dancer ${r.slot + 1}` : `Copy of Dancer ${r.copyOf + 1}`
 }
