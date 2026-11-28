@@ -155,6 +155,7 @@ Editor.init({
     editorUrl: EDITOR_URL,
     dependencies: ROBOT_EXTENSION,
     starterTs: STARTER_TS,
+    tutorial: new URLSearchParams(location.search).get("tutorial") ?? undefined,
     onProject,
 })
 statusEl.textContent = "Loading MakeCode…"

@@ -17,6 +17,11 @@ export type EditorOptions = {
     dependencies: { [name: string]: string }
     /** Starter code for a new project */
     starterTs: string
+    /**
+     * Optional tutorial to open instead of the saved project:
+     * "github:owner/repo/file" (MakeCode loads it) or a URL/path to a .md file (this page fetches it)
+     */
+    tutorial?: string
     /** Called whenever the project changes */
     onProject: (files: ProjectFiles) => void
 }
@@ -96,6 +101,20 @@ export function init(opts: EditorOptions) {
     const reply = (req: any, extra: any) =>
         iframe.contentWindow?.postMessage({ type: "pxthost", id: req.id, action: req.action, success: true, ...extra }, "*")
 
+    async function openTutorial(tutorial: string) {
+        if (tutorial.startsWith("github:")) {
+            send({ action: "startactivity", activityType: "tutorial", path: tutorial })
+            return
+        }
+        try {
+            const res = await fetch(tutorial)
+            if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+            send({ action: "importtutorial", markdown: await res.text() })
+        } catch (e) {
+            console.error("could not load tutorial", tutorial, e)
+        }
+    }
+
     window.addEventListener("message", (ev) => {
         if (ev.source !== iframe.contentWindow) return
         const msg = ev.data
@@ -112,7 +131,9 @@ export function init(opts: EditorOptions) {
                 break
             }
             case "workspaceloaded": {
-                if (current) {
+                if (opts.tutorial) {
+                    openTutorial(opts.tutorial)
+                } else if (current) {
                     send({ action: "openheader", headerId: current.header.id })
                     // a new project has no main.blocks yet, so MakeCode opens it as
                     // JavaScript; ask for blocks once it has loaded
