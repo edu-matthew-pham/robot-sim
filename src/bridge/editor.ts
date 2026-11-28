@@ -83,6 +83,12 @@ function starterProject(opts: EditorOptions): Project {
 
 export function init(opts: EditorOptions) {
     const { iframe } = opts
+    // ?reset=1 starts again from the starter project
+    if (new URLSearchParams(location.search).get("reset") === "1") {
+        try {
+            localStorage.removeItem(STORE_KEY)
+        } catch {}
+    }
     let nextId = 1
     let current: Project | undefined
 
