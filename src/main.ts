@@ -12,7 +12,9 @@ import { obstacle } from "./maps/obstacles"
 import { Entity } from "./engine/sim/entity"
 
 const EDITOR_URL = "https://makecode.microbit.org"
-const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1`
+// single=1: no extra frames. Otherwise MakeCode adds Microsoft's robot simulator
+// above the board (pushing it down, and replying with its own sensor readings).
+const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1&single=1`
 const ROBOT_EXTENSION = { "microbit-robot": "github:edu-matthew-pham/microbit-robot#v2.9.1" }
 
 const STARTER_TS = `robot.kitronikMoveMotor.start()
