@@ -56,6 +56,7 @@ let obstacles: Entity[] = []
 let obstacleSpots: { x: number; y: number; angle: number }[] = []
 
 function resetStage() {
+    crew?.reset() // forget robots even when there's no stage (no WebGL)
     if (!sim) return
     obstacleSpots = obstacles.map((o) => ({ x: o.pos.x, y: o.pos.y, angle: o.angle }))
     sim.stop()
@@ -186,7 +187,7 @@ function renderCrewControls(force = true) {
     copiesSel.value = String(crew!.settings.copies.count)
     sourceSel.value = String(crew!.settings.copies.source)
     const robots = crew!.list()
-    const key = robots.map((r) => `${r.slot}:${r.copyOf ?? ""}`).join(",")
+    const key = robots.map((r) => `${r.slot}:${r.copyOf ?? ""}:${crew!.name(r)}`).join(",")
     if (!force && key === crewShown) return
     crewShown = key
     crewBody.innerHTML = ""
