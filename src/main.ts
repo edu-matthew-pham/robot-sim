@@ -362,27 +362,8 @@ let stopped = false
 let lastSent = ""
 let toRun: (Editor.ProjectFiles | undefined)[] = [] // per board, sent once its run page has (re)loaded
 
-Radio.init({ boards: () => boards, startSecond: startSecondBoard })
-
-let secondTimer = 0
-/** Brings in micro:bit 2, running the same program (first radio message) */
-function startSecondBoard() {
-    if (!current || stopped) return
-    $("microbit-wrap").classList.add("two")
-    toRun[1] = current
-    microbit2.src = RUN_URL
-    // fallback if its program never reports in
-    clearTimeout(secondTimer)
-    secondTimer = window.setTimeout(() => Radio.secondStarted(() => boards), 5000)
-}
-// micro:bit 2's program is running once it sends anything
-window.addEventListener("message", (ev) => {
-    if (ev.source === microbit2.contentWindow && ev.data?.type === "messagepacket") {
-        // a short wait so its "on radio received" handlers are set up
-        clearTimeout(secondTimer)
-        secondTimer = window.setTimeout(() => Radio.secondStarted(() => boards), 300)
-    }
-})
+// micro:bit 2 is shown once a radio message is sent (it runs from the start)
+Radio.init({ boards: () => boards, onPacket: () => $("microbit-wrap").classList.add("two") })
 
 /**
  * Runs a program on our micro:bit(s). The run page is reloaded every time: sending
@@ -403,12 +384,10 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     crew!.radio = Radio.usesRadio(files["main.ts"])
     roleSent = [false, false]
     renderRoles()
-    Radio.reset()
-    clearTimeout(secondTimer)
     $("microbit-wrap").classList.remove("two")
-    toRun = [files, undefined]
+    toRun = [files, crew!.radio ? files : undefined]
     microbit.src = RUN_URL
-    microbit2.src = "about:blank"
+    microbit2.src = crew!.radio ? RUN_URL : "about:blank"
 }
 
 boards.forEach((b, i) =>
@@ -449,7 +428,6 @@ function stopProgram() {
     microbit.src = RUN_URL
     microbit2.src = "about:blank"
     $("microbit-wrap").classList.remove("two")
-    Radio.reset()
     resetStage()
     BeatBar.reset()
     statusEl.textContent = "Stopped"

@@ -6,9 +6,11 @@
  * adding the second micro:bit that radio programs normally get). So robotsim
  * runs the second board itself and passes radio packets between them.
  *
- * Each run page passes its board's radio packets up to this page (twice, so
- * copies are dropped). Packets go to the other board's inner frames, which
- * accept messages from any page.
+ * Radio programs start both boards straight away (so the receiver is ready),
+ * but micro:bit 2 is only shown once the first radio message is sent, like
+ * MakeCode. Each run page passes its board's radio packets up to this page
+ * (twice, so copies are dropped). Packets go to the other board's inner
+ * frames, which accept messages from any page.
  */
 
 /** True if the program uses radio, so it needs a second micro:bit */
@@ -20,28 +22,11 @@ type Boards = () => (HTMLIFrameElement | null)[]
 
 let lastKey = ""
 let lastAt = 0
-let queue: any[] = [] // packets for the second board while it starts
-let secondReady = false
 
 export type RadioOptions = {
     boards: Boards
-    /** Start the second board (first radio packet from board 1) */
-    startSecond: () => void
-}
-
-/** A new run: the second board isn't running yet */
-export function reset() {
-    queue = []
-    secondReady = false
-}
-
-/** The second board's program is running: deliver anything held for it */
-export function secondStarted(boards: Boards) {
-    if (secondReady) return
-    secondReady = true
-    const held = queue
-    queue = []
-    for (const d of held) deliver(boards()[1], d)
+    /** Called on every radio packet from a board (e.g. to show micro:bit 2) */
+    onPacket?: (from: number) => void
 }
 
 function deliver(b: HTMLIFrameElement | null | undefined, d: any) {
@@ -63,13 +48,7 @@ export function init(opts: RadioOptions) {
         if (key === lastKey && now - lastAt < 100) return
         lastKey = key
         lastAt = now
-        if (from === 0 && !secondReady) {
-            // like MakeCode: the first radio message brings in the second micro:bit,
-            // and messages wait until its program is running
-            if (!queue.length) opts.startSecond()
-            queue.push(d)
-            return
-        }
+        opts.onPacket?.(from)
         list.forEach((b, i) => {
             if (i !== from) deliver(b, d)
         })
