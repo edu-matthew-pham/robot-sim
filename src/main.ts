@@ -203,9 +203,10 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     const last: string[] = []
     window.addEventListener("message", (ev) => {
         const d = ev.data
-        const key = `${d?.type ?? typeof d}${d?.channel ? ":" + d.channel : ""}${d?.action ? ":" + d.action : ""}${d?.subtype ? ":" + d.subtype : ""}`
+        const from = ev.source === microbit.contentWindow ? "run" : ev.source === editor.contentWindow ? "editor" : "other"
+        const key = `${from} ${d?.type ?? typeof d}${d?.channel ? ":" + d.channel : ""}${d?.action ? ":" + d.action : ""}${d?.subtype ? ":" + d.subtype : ""}`
         seen.set(key, (seen.get(key) ?? 0) + 1)
-        if (d && typeof d === "object" && /error|exception|fail|diagnos/i.test(JSON.stringify(d).slice(0, 2000)))
+        if (d?.type !== "messagepacket" && d && typeof d === "object" && /error|exception|fail|diagnos/i.test(JSON.stringify(d).slice(0, 2000)))
             last.unshift(JSON.stringify(d).slice(0, 400))
         last.length = Math.min(last.length, 5)
     })
@@ -223,6 +224,7 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
 
 let messages = 0
 MakeCode.init({
+    source: () => microbit.contentWindow,
     onRestart: resetStage,
     onState: (s, frameIndex) => {
         messages++

@@ -20,6 +20,11 @@ export type BridgeOptions = {
     onState: (state: RobotState, frameIndex: number) => void
     /** Called when a new program run starts */
     onRestart?: () => void
+    /**
+     * Only messages from this window are used. The editor runs its own hidden
+     * copy of the program, which must not drive the stage too.
+     */
+    source?: () => Window | null | undefined
 }
 
 let currRunId: string | undefined
@@ -28,6 +33,7 @@ export function init(opts: BridgeOptions) {
     window.addEventListener("message", (ev) => {
         const data = ev.data
         if (data?.type !== "messagepacket" || data.channel !== "robot") return
+        if (opts.source && ev.source !== opts.source()) return
         try {
             const msg = JSON.parse(new TextDecoder().decode(new Uint8Array(data.data)))
             if (msg?.type !== "state") return
