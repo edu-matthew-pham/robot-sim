@@ -69,7 +69,8 @@ export class Crew {
 
     /** Display name: Dancer n, or Copy of Dancer n */
     name(r: { slot: number; copyOf?: number }) {
-        return r.copyOf === undefined ? `Dancer ${this.roleOf(r.slot)}` : `Copy of Dancer ${this.roleOf(r.copyOf)}`
+        const who = (board: number) => (this.roleOf(board) === 0 ? "Conductor" : `Dancer ${this.roleOf(board)}`)
+        return r.copyOf === undefined ? who(r.slot) : `Copy of ${who(r.copyOf)}`
     }
 
     constructor(
