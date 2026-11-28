@@ -25,3 +25,8 @@ npm run dev
 ## Status
 
 Prototype. Robots drive and change colour. Arms are reported but not drawn yet.
+
+## Licence
+
+- This project's own code: [PolyForm Noncommercial 1.0.0](LICENSE.md). Free for any non-commercial use, including schools and teachers; ask for commercial use.
+- `src/engine/` and `src/bridge/makecode.ts` are adapted from Microsoft's botsim and stay under the MIT licence ([NOTICE.md](NOTICE.md), [third_party/botsim/LICENSE](third_party/botsim/LICENSE)).
