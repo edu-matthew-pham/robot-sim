@@ -1,4 +1,5 @@
 import { Simulation } from "./engine/sim"
+import * as BeatBar from "./beatbar"
 import { Vec2 } from "./engine/types/vec2"
 import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
@@ -226,12 +227,29 @@ if (new URLSearchParams(location.search).get("debug") === "1") {
     }, 500)
 }
 
+// --- Beat bar: dance moves reported by the robot-dance extension -----------------
+
+BeatBar.init($("beat-bar"))
+window.addEventListener("message", (ev) => {
+    if (ev.source !== microbit.contentWindow) return
+    const d = ev.data
+    if (d?.type !== "messagepacket" || d.channel !== "dance") return
+    try {
+        BeatBar.onMessage(JSON.parse(new TextDecoder().decode(new Uint8Array(d.data))))
+    } catch (e) {
+        console.error(e)
+    }
+})
+
 // --- Robot messages from the micro:bit simulator --------------------------------
 
 let messages = 0
 MakeCode.init({
     source: () => microbit.contentWindow,
-    onRestart: resetStage,
+    onRestart: () => {
+        resetStage()
+        BeatBar.reset()
+    },
     onState: (s, frameIndex) => {
         messages++
         crew!.onState(s, frameIndex)
@@ -299,6 +317,7 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     lastSent = key
     messages = 0
     resetStage()
+    BeatBar.reset()
     statusEl.textContent = "Starting…"
     toRun = files
     microbit.src = RUN_URL
@@ -338,6 +357,7 @@ function stopProgram() {
     lastSent = ""
     microbit.src = RUN_URL
     resetStage()
+    BeatBar.reset()
     statusEl.textContent = "Stopped"
 }
 
