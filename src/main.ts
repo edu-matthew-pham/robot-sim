@@ -126,6 +126,9 @@ crew = new Crew(
     (slot, r) => sensorReadings.set(slot, r)
 )
 
+// Role dropdowns under the boards (made further down; loadCrew may run first)
+let roleSels: { sel: HTMLSelectElement; label: HTMLLabelElement }[] = []
+
 // Settings are saved per project, so a student's crew travels with their code
 let projectId = ""
 const crewKey = () => `robot-sim:crew:${projectId || "default"}`
@@ -275,7 +278,7 @@ window.addEventListener("message", (ev) => {
     if (b >= 0 && !roleSent[b] && ev.data?.type === "messagepacket") sendRole(b)
 })
 
-const roleSels = [0, 1].map((i) => {
+roleSels = [0, 1].map((i) => {
     const sel = document.createElement("select")
     sel.title = `Role of micro:bit ${i + 1}`
     for (const o of ROLE_OPTIONS) sel.add(new Option(o.label, String(o.value)))
