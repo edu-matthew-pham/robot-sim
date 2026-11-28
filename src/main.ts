@@ -196,6 +196,29 @@ function renderCrewControls(force = true) {
 }
 loadCrew()
 
+// --- Debug: ?debug=1 lists every message type arriving from MakeCode ----------
+
+if (new URLSearchParams(location.search).get("debug") === "1") {
+    const seen = new Map<string, number>()
+    const last: string[] = []
+    window.addEventListener("message", (ev) => {
+        const d = ev.data
+        const key = `${d?.type ?? typeof d}${d?.channel ? ":" + d.channel : ""}${d?.action ? ":" + d.action : ""}${d?.subtype ? ":" + d.subtype : ""}`
+        seen.set(key, (seen.get(key) ?? 0) + 1)
+        if (d && typeof d === "object" && /error|exception|fail|diagnos/i.test(JSON.stringify(d).slice(0, 2000)))
+            last.unshift(JSON.stringify(d).slice(0, 400))
+        last.length = Math.min(last.length, 5)
+    })
+    const pre = document.createElement("pre")
+    pre.id = "debug-log"
+    pre.style.cssText = "font-size:10px;white-space:pre-wrap;background:#fff;padding:4px;max-height:12rem;overflow:auto"
+    $("sim-panel").append(pre)
+    setInterval(() => {
+        pre.textContent =
+            [...seen.entries()].map(([k, n]) => `${k} × ${n}`).join("\n") + (last.length ? "\n--- errors:\n" + last.join("\n") : "")
+    }, 500)
+}
+
 // --- Robot messages from the micro:bit simulator --------------------------------
 
 let messages = 0
