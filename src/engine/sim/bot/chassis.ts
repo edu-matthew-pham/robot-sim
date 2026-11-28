@@ -113,7 +113,7 @@ export class Chassis {
         const newBrush = newSpec.brush
         if (newBrush.type === "color") {
             const c = rgbToString(rgb)
-            const alpha = "99"
+            const alpha = "F2" // robot-sim: near-solid body so the LED glow shows round it, not through it
             newBrush.fillColor = c + alpha
             const newGfx = createGraphics[newSpec.type][newSpec.brush.type](
                 newSpec,

@@ -20,6 +20,7 @@ export type AudienceOptions = {
     stage: { width: number; height: number } // cm
     robots: () => AudienceRobot[]
     armSwing: () => ArmSwing[]
+    bodyColor?: number
 }
 
 // Robot dimensions in cm (Kitronik :MOVE Motor, approximate)
@@ -109,13 +110,24 @@ export function init(opts: AudienceOptions) {
             const bw = across * k
             const bh = BODY_H * k
             const top = gy - WHEEL_R * k - bh * 0.6
-            const color = "#" + (r.color ?? 0x888888).toString(16).padStart(6, "0")
+            const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
+            const color = hex(opts.bodyColor ?? 0x37474f) // body
+            const led = r.color ? hex(r.color) : "" // ZIP LEDs, off when 0
 
-            // shadow
+            // shadow, and the LEDs' glow on the floor underneath
             ctx.fillStyle = "rgba(0,0,0,0.12)"
             ctx.beginPath()
             ctx.ellipse(cx, gy, bw * 0.6, k * 1.2, 0, 0, Math.PI * 2)
             ctx.fill()
+            if (led) {
+                ctx.save()
+                ctx.globalAlpha = 0.35
+                ctx.fillStyle = led
+                ctx.beginPath()
+                ctx.ellipse(cx, gy - k * 0.3, bw * 0.85, k * 2.2, 0, 0, Math.PI * 2)
+                ctx.fill()
+                ctx.restore()
+            }
 
             // wheels: two at the sides when seen from the front or back, one when side-on
             ctx.fillStyle = "#222"
@@ -133,14 +145,14 @@ export function init(opts: AudienceOptions) {
             }
 
             // body
-            ctx.fillStyle = facing < -0.3 ? shade(color, 0.6) : color
+            ctx.fillStyle = facing < -0.3 ? shade(color, 0.7) : color
             ctx.strokeStyle = "#333"
             ctx.lineWidth = 1
             roundRect(cx - bw / 2, top, bw, bh, Math.min(4, k))
             ctx.fill()
             ctx.stroke()
 
-            // ZIP LEDs along the front when facing the audience
+            // ZIP LEDs along the bottom edge when facing the audience (grey when off)
             if (facing > 0.3) {
                 const n = 4
                 for (let i = 0; i < n; i++) {
@@ -149,7 +161,7 @@ export function init(opts: AudienceOptions) {
                     ctx.beginPath()
                     ctx.arc(lx, top + bh * 0.72, Math.max(1.5, k * 0.45), 0, Math.PI * 2)
                     ctx.fill()
-                    ctx.fillStyle = color
+                    ctx.fillStyle = led || "#9e9e9e"
                     ctx.beginPath()
                     ctx.arc(lx, top + bh * 0.72, Math.max(1, k * 0.3), 0, Math.PI * 2)
                     ctx.fill()

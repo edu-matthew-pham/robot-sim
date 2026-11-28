@@ -10,6 +10,7 @@ import { Simulation } from "../engine/sim"
 import * as Protocol from "../engine/external/protocol"
 import { BotSpec } from "../engine/bots/specs"
 import { drawArms, ArmSwing } from "../robot/arms"
+import { drawLeds, DEFAULT_BODY_COLOR } from "../robot/leds"
 
 export type RobotState = Protocol.robot.robots.RobotSimStateMessage & {
     arms?: number[]
@@ -25,6 +26,8 @@ export type BridgeOptions = {
     fallback: BotSpec
     /** Called with every robot state message (for the debug panel, arms, etc.) */
     onState?: (state: RobotState) => void
+    /** Robot body colour (the code's `robot set color` lights the LEDs instead) */
+    bodyColor?: number
     /** How each arm swings (left, right) */
     armSwing?: () => ArmSwing[]
     /**
@@ -66,10 +69,15 @@ function handleState(state: RobotState, srcFrameIndex: number, opts: BridgeOptio
     if (!opts.sim) return
     const sim = opts.sim
     const spec = opts.bots[state.productId] ?? opts.fallback
-    const bot = sim.bot(state.deviceId) ?? sim.spawnBot(state.deviceId, spec)
-    if (!bot) return
+    let bot = sim.bot(state.deviceId)
+    if (!bot) {
+        bot = sim.spawnBot(state.deviceId, spec)
+        if (!bot) return
+        // the body keeps its own colour; `robot set color` lights the LEDs
+        bot.setColor("general", opts.bodyColor ?? DEFAULT_BODY_COLOR)
+    }
     bot.setMotors(state.motorLeft, state.motorRight)
-    bot.setColor("general", state.color)
+    drawLeds(bot, state.color ?? 0)
     drawArms(bot, state.arms, opts.armSwing?.())
 
     // Sensors: only simulate the ones the program uses (as Microsoft's botsim does)
