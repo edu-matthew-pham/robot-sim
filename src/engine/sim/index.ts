@@ -256,7 +256,8 @@ export class Simulation {
             roles: ["wall"],
             brush: {
                 ...defaultColorBrush(),
-                borderColor: "#fff",
+                borderColor: "#333", // robot-sim: dark border on a white floor
+                borderWidth: 0.8,
             },
             physics: {
                 ...defaultShapePhysics(),

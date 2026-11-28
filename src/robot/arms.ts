@@ -60,7 +60,7 @@ export function drawArms(
         // outline, then the arm, then the servo hub
         g.lineStyle({ width: (layout.width + 0.4) * s, color: 0x222222, cap: Pixi.LINE_CAP.ROUND })
         g.moveTo(sh.x * s, sh.y * s).lineTo(end.x * s, end.y * s)
-        g.lineStyle({ width: layout.width * s, color: 0xf2f2f2, cap: Pixi.LINE_CAP.ROUND })
+        g.lineStyle({ width: layout.width * s, color: 0x8a8a8a, cap: Pixi.LINE_CAP.ROUND })
         g.moveTo(sh.x * s, sh.y * s).lineTo(end.x * s, end.y * s)
         g.lineStyle(0)
         g.beginFill(0x3a7bd5).drawCircle(sh.x * s, sh.y * s, 0.7 * s).endFill()
