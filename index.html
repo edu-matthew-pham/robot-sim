@@ -18,14 +18,24 @@
                 <button id="expand" title="Full screen" aria-label="Full screen">⛶</button>
             </div>
             <canvas id="audience" title="Audience view"></canvas>
-            <div id="settings">
-                <label>Left arm
-                    <select id="arm0"></select>
-                </label>
-                <label>Right arm
-                    <select id="arm1"></select>
-                </label>
-            </div>
+            <details id="crew" open>
+                <summary>Crew</summary>
+                <div class="row">
+                    <label>Copies
+                        <select id="copies"></select>
+                    </label>
+                    <label>of
+                        <select id="copy-source">
+                            <option value="0">Robot 1</option>
+                            <option value="1">Robot 2</option>
+                        </select>
+                    </label>
+                </div>
+                <table id="crew-list">
+                    <thead><tr><th>Robot</th><th>Body</th><th>Left arm</th><th>Right arm</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </details>
             <div id="stage-tools">
                 <button id="add-obstacle">+ Obstacle</button>
                 <button id="clear-obstacles">Clear obstacles</button>

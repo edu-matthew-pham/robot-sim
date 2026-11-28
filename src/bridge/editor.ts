@@ -22,8 +22,8 @@ export type EditorOptions = {
      * "github:owner/repo/file" (MakeCode loads it) or a URL/path to a .md file (this page fetches it)
      */
     tutorial?: string
-    /** Called whenever the project changes */
-    onProject: (files: ProjectFiles) => void
+    /** Called whenever the project changes, with the project's id */
+    onProject: (files: ProjectFiles, projectId: string) => void
 }
 
 const STORE_KEY = "robot-sim:projects"
@@ -146,7 +146,7 @@ export function init(opts: EditorOptions) {
                 const p = msg.project as Project
                 current = p
                 saveProject(p)
-                opts.onProject(p.text)
+                opts.onProject(p.text, p.header?.id ?? "")
                 // keep the editor's own simulator out of the way; ours is the one wired to the stage
                 send({ action: "hidesimulator" })
                 if (msg.response) reply(msg, {})

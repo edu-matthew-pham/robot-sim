@@ -5,6 +5,7 @@ import kitronikMoveMotor from "./bots/kitronikmovemotor"
 import * as MakeCode from "./bridge/makecode"
 import * as Editor from "./bridge/editor"
 import { ArmSwing, ARM_SWINGS } from "./robot/arms"
+import { Crew, CrewSettings, defaultCrew, robotName, MAX_ROBOTS } from "./crew"
 import * as Audience from "./views/audience"
 import { STAGE } from "./maps/stage"
 import { obstacle } from "./maps/obstacles"
@@ -40,6 +41,7 @@ const logEl = $("log")
 // --- Stage --------------------------------------------------------------------
 
 let sim: Simulation | undefined
+let crew: Crew | undefined
 let stageError = ""
 // Obstacles stay where students put them when the code restarts
 let obstacles: Entity[] = []
@@ -52,6 +54,7 @@ function resetStage() {
     sim.clear()
     sim.loadMap(Stage.create())
     obstacles = obstacleSpots.map((p) => sim!.createEntity(obstacle({ x: p.x, y: p.y }, p.angle)))
+    crew?.reset()
     sim.start()
 }
 try {
@@ -91,75 +94,150 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && app.classList.contains("expanded")) $("expand").click()
 })
 
-// --- Robot messages from the micro:bit simulator --------------------------------
+// --- Crew: robots, copies and their settings ---------------------------------------
 
-// Arm setup: sideways or up-down for each arm, remembered in this browser
-const armSelects = [$<HTMLSelectElement>("arm0"), $<HTMLSelectElement>("arm1")]
-let armSwing: ArmSwing[] = ["flat", "flat"]
-try {
-    const saved = JSON.parse(localStorage.getItem("robot-sim:arms") ?? "null")
-    if (Array.isArray(saved) && saved.every((v) => ARM_SWINGS.some((o) => o.value === v))) armSwing = saved
-} catch {}
-armSelects.forEach((sel, i) => {
-    for (const o of ARM_SWINGS) sel.add(new Option(o.label, o.value))
-    sel.value = armSwing[i]
-    sel.addEventListener("change", () => {
-        armSwing[i] = sel.value as ArmSwing
-        try {
-            localStorage.setItem("robot-sim:arms", JSON.stringify(armSwing))
-        } catch {}
-    })
+const microbitWindows = () => {
+    const w = microbit.contentWindow
+    if (!w) return []
+    const list: Window[] = []
+    for (let i = 0; i < w.frames.length; i++) list.push(w.frames[i])
+    return list
+}
+const sensorReadings = new Map<number, { line: number[]; distance: number }>()
+crew = new Crew(
+    () => sim,
+    () => Stage.create().spawns,
+    () => kitronikMoveMotor, // only robot model for now
+    microbitWindows,
+    (slot, r) => sensorReadings.set(slot, r)
+)
+
+// Settings are saved per project, so a student's crew travels with their code
+let projectId = ""
+const crewKey = () => `robot-sim:crew:${projectId || "default"}`
+function loadCrew() {
+    let saved: CrewSettings | undefined
+    try {
+        saved = JSON.parse(localStorage.getItem(crewKey()) ?? "null") ?? undefined
+    } catch {}
+    const d = defaultCrew()
+    crew!.settings = {
+        robots: d.robots.map((r, i) => ({ ...r, ...(saved?.robots?.[i] ?? {}) })),
+        copies: { ...d.copies, ...(saved?.copies ?? {}) },
+    }
+    renderCrewControls()
+}
+function saveCrew() {
+    try {
+        localStorage.setItem(crewKey(), JSON.stringify(crew!.settings))
+    } catch {}
+}
+
+const copiesSel = $<HTMLSelectElement>("copies")
+const sourceSel = $<HTMLSelectElement>("copy-source")
+for (let i = 0; i <= MAX_ROBOTS - 2; i++) copiesSel.add(new Option(String(i), String(i)))
+copiesSel.addEventListener("change", () => {
+    crew!.settings.copies.count = Number(copiesSel.value)
+    saveCrew()
+    resetStage() // robots restart from their spots with the new crew
+})
+sourceSel.addEventListener("change", () => {
+    crew!.settings.copies.source = Number(sourceSel.value)
+    saveCrew()
+    resetStage()
 })
 
+const crewBody = document.querySelector("#crew-list tbody") as HTMLTableSectionElement
+let crewShown = ""
+function renderCrewControls(force = true) {
+    copiesSel.value = String(crew!.settings.copies.count)
+    sourceSel.value = String(crew!.settings.copies.source)
+    const robots = crew!.list()
+    const key = robots.map((r) => `${r.slot}:${r.copyOf ?? ""}`).join(",")
+    if (!force && key === crewShown) return
+    crewShown = key
+    crewBody.innerHTML = ""
+    if (!robots.length) {
+        crewBody.innerHTML = `<tr class="empty"><td colspan="4">Robots appear here when the code starts them.</td></tr>`
+        return
+    }
+    for (const r of robots) {
+        const set = crew!.settings.robots[r.slot]
+        const tr = document.createElement("tr")
+        const name = document.createElement("td")
+        name.textContent = robotName(r)
+        const bodyTd = document.createElement("td")
+        const body = document.createElement("input")
+        body.type = "color"
+        body.value = "#" + set.body.toString(16).padStart(6, "0")
+        body.title = "Body colour"
+        body.addEventListener("input", () => {
+            set.body = parseInt(body.value.slice(1), 16)
+            crew!.refresh()
+            saveCrew()
+        })
+        bodyTd.append(body)
+        tr.append(name, bodyTd)
+        for (const i of [0, 1] as const) {
+            const td = document.createElement("td")
+            const sel = document.createElement("select")
+            for (const o of ARM_SWINGS) sel.add(new Option(o.label, o.value))
+            sel.value = set.arms[i]
+            sel.addEventListener("change", () => {
+                set.arms[i] = sel.value as ArmSwing
+                crew!.refresh()
+                saveCrew()
+            })
+            td.append(sel)
+            tr.append(td)
+        }
+        crewBody.append(tr)
+    }
+}
+loadCrew()
+
+// --- Robot messages from the micro:bit simulator --------------------------------
+
 let messages = 0
-const latest = new Map<number, MakeCode.RobotState>()
-const sensorReadings = new Map<number, { line: number[]; distance: number }>()
 MakeCode.init({
-    sim,
-    bots: { [kitronikMoveMotor.productId]: kitronikMoveMotor },
-    fallback: kitronikMoveMotor,
-    armSwing: () => armSwing,
-    simWindows: () => {
-        const w = microbit.contentWindow
-        if (!w) return []
-        const list: Window[] = []
-        for (let i = 0; i < w.frames.length; i++) list.push(w.frames[i])
-        return list
-    },
-    onSensors: (id, reading) => sensorReadings.set(id, reading),
     onRestart: resetStage,
-    onState: (s) => {
+    onState: (s, frameIndex) => {
         messages++
-        latest.set(s.deviceId, s)
+        crew!.onState(s, frameIndex)
     },
 })
 
 Audience.init({
     canvas: $<HTMLCanvasElement>("audience"),
     stage: STAGE,
-    armSwing: () => armSwing,
-    robots: () => {
-        if (!sim) return []
-        const list: Audience.AudienceRobot[] = []
-        for (const s of latest.values()) {
-            const bot = sim.bot(s.deviceId)
-            if (bot) list.push({ bot, color: s.color, arms: s.arms })
-        }
-        return list
-    },
+    robots: () =>
+        crew!
+            .list()
+            .filter((r) => r.bot)
+            .map((r) => ({
+                bot: r.bot,
+                color: r.state.color,
+                arms: r.state.arms,
+                body: crew!.settings.robots[r.slot].body,
+                swing: crew!.settings.robots[r.slot].arms,
+            })),
 })
 
 setInterval(() => {
+    renderCrewControls(false)
     if (!messages) return
-    statusEl.textContent = `${latest.size} robot(s) connected` + (stageError ? " (stage not running)" : "")
-    logEl.textContent = [...latest.values()]
-        .map(
-            (s) =>
-                `robot ${s.deviceId.toString(16)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
-                `colour #${(s.color ?? 0).toString(16).padStart(6, "0")}, ` +
+    const robots = crew!.list()
+    statusEl.textContent = `${robots.length} robot(s) on stage` + (stageError ? " (stage not running)" : "")
+    logEl.textContent = robots
+        .map((r) => {
+            const s = r.state
+            return (
+                `${robotName(r)}: motors ${Math.round(s.motorLeft)} / ${Math.round(s.motorRight)}, ` +
+                `LEDs #${(s.color ?? 0).toString(16).padStart(6, "0")}, ` +
                 `arms ${s.arms?.length ? s.arms.map((a) => Math.round(a) + "°").join(" ") : "–"}` +
-                sensorText(sensorReadings.get(s.deviceId), s.sensors ?? 0)
-        )
+                (r.copyOf === undefined ? sensorText(sensorReadings.get(r.slot), s.sensors ?? 0) : "")
+            )
+        })
         .join("\n")
 }, 250)
 
@@ -182,14 +260,17 @@ function simulate(files: Editor.ProjectFiles) {
     if (key === lastSent) return // e.g. only block positions changed
     lastSent = key
     messages = 0
-    latest.clear()
     resetStage()
     statusEl.textContent = "Running…"
     microbit.contentWindow?.postMessage({ type: "simulateproject", project: files }, "*")
 }
 
 let debounce = 0
-function onProject(files: Editor.ProjectFiles) {
+function onProject(files: Editor.ProjectFiles, id: string) {
+    if (id && id !== projectId) {
+        projectId = id
+        loadCrew()
+    }
     if (!runnerReady) {
         pendingFiles = files
         return

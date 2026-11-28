@@ -11,16 +11,16 @@ import { ArmSwing, MOVE_ARMS, elevation } from "../robot/arms"
 
 export type AudienceRobot = {
     bot: Bot
-    color: number
+    color: number // LED colour (0 = off)
     arms?: number[]
+    body: number // body colour
+    swing: ArmSwing[]
 }
 
 export type AudienceOptions = {
     canvas: HTMLCanvasElement
     stage: { width: number; height: number } // cm
     robots: () => AudienceRobot[]
-    armSwing: () => ArmSwing[]
-    bodyColor?: number
 }
 
 // Robot dimensions in cm (Kitronik :MOVE Motor, approximate)
@@ -89,10 +89,10 @@ export function init(opts: AudienceOptions) {
         // robots, back to front
         const robots = opts.robots().slice()
         robots.sort((a, b) => a.bot.pos.y - b.bot.pos.y)
-        const swing = opts.armSwing()
-        for (const r of robots) drawRobot(r, swing)
+        for (const r of robots) drawRobot(r)
 
-        function drawRobot(r: AudienceRobot, swing: ArmSwing[]) {
+        function drawRobot(r: AudienceRobot) {
+            const swing = r.swing
             const { x, y } = r.bot.pos
             const d = depthOf(y)
             const k = pxPerCm(d)
@@ -111,7 +111,7 @@ export function init(opts: AudienceOptions) {
             const bh = BODY_H * k
             const top = gy - WHEEL_R * k - bh * 0.6
             const hex = (n: number) => "#" + n.toString(16).padStart(6, "0")
-            const color = hex(opts.bodyColor ?? 0x37474f) // body
+            const color = hex(r.body) // body
             const led = r.color ? hex(r.color) : "" // ZIP LEDs, off when 0
 
             // shadow, and the LEDs' glow on the floor underneath

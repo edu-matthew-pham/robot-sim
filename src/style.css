@@ -34,12 +34,19 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 }
 #app.expanded #stage-wrap { grid-column: 1; grid-row: 1 / span 6; width: min(100%, calc((100vh - 24px) * 1.5)); height: auto; aspect-ratio: 3 / 2; justify-self: center; align-self: center; }
 #app.expanded #microbit-wrap { grid-column: 2; height: 260px; }
-#app.expanded #settings, #app.expanded #status, #app.expanded #data { grid-column: 2; }
+#app.expanded #status, #app.expanded #data { grid-column: 2; }
 #app.expanded #status, #app.expanded #data summary { color: #bbb; }
 
-#settings { display: flex; gap: 12px; font-size: 12px; color: #555; }
-#settings select { margin-left: 4px; font-size: 12px; }
-#app.expanded #settings { color: #bbb; }
+#crew { font-size: 12px; color: #555; }
+#crew summary { cursor: pointer; }
+#crew .row { display: flex; gap: 12px; margin: 4px 0; }
+#crew select { font-size: 12px; }
+#crew-list { width: 100%; border-collapse: collapse; }
+#crew-list th { text-align: left; font-weight: 600; padding: 2px 2px; }
+#crew-list td { padding: 2px 2px; }
+#crew-list input[type="color"] { width: 28px; height: 20px; padding: 0; border: 1px solid #c9d1d8; background: none; }
+#crew-list .empty td { color: #999; font-style: italic; }
+#app.expanded #crew { color: #bbb; grid-column: 2; }
 
 #audience { width: 100%; aspect-ratio: 2 / 1; flex: none; border-radius: 6px; background: #1b1820; display: block; }
 #app.expanded #audience { grid-column: 2; }
