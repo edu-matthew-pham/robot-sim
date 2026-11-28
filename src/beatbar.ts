@@ -69,6 +69,13 @@ function render() {
     }
     const counts = Math.max(1, Math.round(move.counts))
     const n = Math.max(1, beats - moveStartBeat)
+    if (n > counts + 2) {
+        // nothing new for a while after the last move: the routine has finished
+        dots.forEach((d) => d.classList.remove("on"))
+        textEl.textContent = `${move.bpm} bpm · end of routine`
+        el.classList.add("idle")
+        return
+    }
     textEl.textContent =
         n > counts
             ? `${move.bpm} bpm · ${move.move} · running over (${counts} counts)`
