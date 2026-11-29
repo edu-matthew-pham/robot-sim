@@ -70,6 +70,9 @@ async function open(url) {
         }))
         if (s.count >= 10 && s.heard.length >= 3) break
     }
+    await p.setViewport({ width: 1400, height: 900 })
+    await wait(1500)
+    await p.screenshot({ path: "security.png" })
     console.log("captions:", s.captions.join(" / "))
     console.log("rows:\n  " + s.rows.join("\n  "))
     console.log("heard:", s.heard.join(" / "))

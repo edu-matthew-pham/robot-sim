@@ -18,3 +18,8 @@ jobs:
       - run: npx vite preview --port 4173 &
       - run: sleep 3
       - run: node tools/check-pages.mjs http://localhost:4173
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-page
+          path: security.png
