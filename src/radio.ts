@@ -18,6 +18,10 @@ export function usesRadio(mainTs: string | undefined): boolean {
     return !!mainTs && /\bradio\./.test(mainTs)
 }
 
+import { decode } from "./radiopacket"
+
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1"
+
 type Boards = () => (HTMLIFrameElement | null)[]
 
 let lastKey = ""
@@ -48,6 +52,12 @@ export function init(opts: RadioOptions) {
         if (key === lastKey && now - lastAt < 100) return
         lastKey = key
         lastAt = now
+        if (DEBUG) {
+            const raw = d.payload?.bufferData
+            console.log("radiopacket " + JSON.stringify({ from, keys: Object.keys(d), payloadKeys: Object.keys(d.payload ?? {}),
+                rawType: d.payload?.type, bufferIsUint8: raw instanceof Uint8Array, buffer: raw ? [...new Uint8Array(raw)] : null,
+                rssi: d.rssi, serial: d.serial, time: d.time, decoded: decode(d) }))
+        }
         opts.onPacket?.(from)
         list.forEach((b, i) => {
             if (i !== from) deliver(b, d)
