@@ -175,28 +175,24 @@ eveGroup.addEventListener("change", () => {
     if (current) simulate(current, true)
 })
 
-// The eavesdropper's listener writes "heard ..." lines to serial
-let serialText = ""
-let lastSerial = ""
-let lastSerialAt = 0
+// The eavesdropper's listener reports each thing it hears on the "eve" sim channel
+let lastHeard = ""
+let lastHeardAt = 0
 window.addEventListener("message", (ev) => {
     const d = ev.data
-    if (d?.type !== "serial" || !eve || runner.boardOf(ev.source) !== eve.index) return
+    if (d?.type !== "messagepacket" || d.channel !== "eve" || !eve || runner.boardOf(ev.source) !== eve.index) return
+    const text = new TextDecoder().decode(new Uint8Array(d.data))
     // the run page passes each message up twice; drop the copy
     const now = performance.now()
-    if (d.data === lastSerial && now - lastSerialAt < 100) return
-    lastSerial = d.data
-    lastSerialAt = now
-    serialText += String(d.data ?? "")
-    const lines = serialText.split(/\r?\n/)
-    serialText = lines.pop() ?? ""
-    for (const line of lines) {
-        if (!line.startsWith("heard ")) continue
-        const li = document.createElement("li")
-        li.textContent = line.slice(6)
-        $("heard-list").append(li)
-        li.scrollIntoView({ block: "nearest" })
-    }
+    if (text === lastHeard && now - lastHeardAt < 100) return
+    lastHeard = text
+    lastHeardAt = now
+    const list = $("heard-list")
+    const li = document.createElement("li")
+    li.textContent = text
+    list.append(li)
+    if (list.children.length > 200) list.firstElementChild?.remove()
+    li.scrollIntoView({ block: "nearest" })
 })
 
 // --- Traffic panel --------------------------------------------------------------------------
