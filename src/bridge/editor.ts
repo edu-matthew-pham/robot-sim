@@ -24,11 +24,15 @@ export type EditorOptions = {
      * "github:owner/repo/file" (MakeCode loads it) or a URL/path to a .md file (this page fetches it)
      */
     tutorial?: string
+    /** Where projects are saved in this browser (default "robot-sim:projects"); a page with its own projects gives its own key */
+    storeKey?: string
+    /** Name of a new project (default "Dance robot") */
+    projectName?: string
     /** Called whenever the project changes, with the project's id */
     onProject: (files: ProjectFiles, projectId: string) => void
 }
 
-const STORE_KEY = "robot-sim:projects"
+let STORE_KEY = "robot-sim:projects"
 
 function loadProjects(): Project[] {
     try {
@@ -56,7 +60,7 @@ function starterProject(opts: EditorOptions): Project {
     return {
         header: {
             id,
-            name: "Dance robot",
+            name: opts.projectName ?? "Dance robot",
             meta: {},
             editor: "blocksprj",
             pubId: "",
@@ -64,7 +68,7 @@ function starterProject(opts: EditorOptions): Project {
             target: "microbit",
             recentUse: now,
             modificationTime: now,
-            path: "dance-robot",
+            path: (opts.projectName ?? "Dance robot").toLowerCase().replace(/\W+/g, "-"),
             blobCurrent: false,
             isDeleted: false,
             githubCurrent: false,
@@ -72,7 +76,7 @@ function starterProject(opts: EditorOptions): Project {
         text: {
             "pxt.json": JSON.stringify(
                 {
-                    name: "Dance robot",
+                    name: opts.projectName ?? "Dance robot",
                     description: "",
                     dependencies: { core: "*", radio: "*", microphone: "*", ...opts.dependencies },
                     files,
@@ -90,6 +94,7 @@ function starterProject(opts: EditorOptions): Project {
 
 export function init(opts: EditorOptions) {
     const { iframe } = opts
+    if (opts.storeKey) STORE_KEY = opts.storeKey
     // ?reset=1 starts again from the starter project
     if (new URLSearchParams(location.search).get("reset") === "1") {
         try {

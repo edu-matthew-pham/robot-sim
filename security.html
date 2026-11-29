@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Radio x-ray</title>
+</head>
+<body>
+    <div id="app">
+        <aside id="side">
+            <header id="title">
+                <strong>Radio x-ray</strong>
+                <span>See every radio message, and who heard it.</span>
+            </header>
+            <div id="boards"></div>
+            <div id="controls">
+                <button id="run-toggle" title="Stop" aria-label="Stop">■</button>
+                <button id="restart" title="Restart" aria-label="Restart">↻</button>
+                <span class="sep"></span>
+                <label>Eavesdropper on group <input id="eve-group" type="number" min="0" max="255" value="1" /></label>
+                <button id="eve-toggle">Add eavesdropper</button>
+            </div>
+            <section id="traffic">
+                <header>
+                    <strong>Traffic</strong>
+                    <span id="traffic-count"></span>
+                    <button id="clear">Clear</button>
+                </header>
+                <p class="note">Real radio also has range, lost packets and interference; this doesn't.</p>
+                <div class="scroll">
+                    <table>
+                        <thead><tr id="traffic-head"></tr></thead>
+                        <tbody id="traffic-body"></tbody>
+                    </table>
+                </div>
+            </section>
+            <section id="heard" hidden>
+                <strong>The eavesdropper heard</strong>
+                <ol id="heard-list"></ol>
+            </section>
+            <div id="status"></div>
+        </aside>
+        <iframe id="editor" title="MakeCode editor"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads allow-modals"
+            allow="usb; serial; bluetooth"></iframe>
+    </div>
+    <script type="module" src="./src/security/main.ts"></script>
+</body>
+</html>

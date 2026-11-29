@@ -1,6 +1,7 @@
 import { Simulation } from "./engine/sim"
 import * as BeatBar from "./beatbar"
 import * as Radio from "./radio"
+import { BoardRunner, EDITOR_URL } from "./boards"
 import { Vec2 } from "./engine/types/vec2"
 import * as Stage from "./maps/stage"
 import kitronikMoveMotor from "./bots/kitronikmovemotor"
@@ -13,10 +14,6 @@ import { STAGE } from "./maps/stage"
 import { obstacle } from "./maps/obstacles"
 import { Entity } from "./engine/sim/entity"
 
-const EDITOR_URL = "https://makecode.microbit.org"
-// single=1: no extra frames. Otherwise MakeCode adds Microsoft's robot simulator
-// above the board (pushing it down, and replying with its own sensor readings).
-const RUN_URL = `${EDITOR_URL}/---run?server=1&nofooter=1&single=1`
 const ROBOT_EXTENSION = { "microbit-robot": "github:edu-matthew-pham/microbit-robot#v2.9.3" }
 
 const STARTER_TS = `robot.kitronikMoveMotor.start()
@@ -39,9 +36,10 @@ const app = $("app")
 const stageEl = $("stage")
 const microbit = $<HTMLIFrameElement>("microbit")
 const microbit2 = $<HTMLIFrameElement>("microbit2") // second board, for radio programs
-const boards = [microbit, microbit2]
+const runner = new BoardRunner([microbit, microbit2], { onStarted: () => (statusEl.textContent = "Running…") })
+const boards = runner.boards
 /** Which board a message came from: 0, 1, or -1 for neither */
-const boardOf = (w: MessageEventSource | null) => boards.findIndex((b) => b.contentWindow === w)
+const boardOf = runner.boardOf
 const editor = $<HTMLIFrameElement>("editor")
 const statusEl = $("status")
 const logEl = $("log")
@@ -374,7 +372,6 @@ function sensorText(r: { line: number[]; distance: number } | undefined, used: n
 let current: Editor.ProjectFiles | undefined // latest program from the editor
 let stopped = false
 let lastSent = ""
-let toRun: (Editor.ProjectFiles | undefined)[] = [] // per board, sent once its run page has (re)loaded
 
 // micro:bit 2 is shown once a radio message is sent (it runs from the start)
 Radio.init({ boards: () => boards, onPacket: () => $("microbit-wrap").classList.add("two") })
@@ -399,20 +396,8 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     roleSent = [false, false]
     renderRoles()
     $("microbit-wrap").classList.remove("two")
-    toRun = [files, crew!.radio ? files : undefined]
-    microbit.src = RUN_URL
-    microbit2.src = crew!.radio ? RUN_URL : "about:blank"
+    runner.run([files, crew!.radio ? files : undefined])
 }
-
-boards.forEach((b, i) =>
-    b.addEventListener("load", () => {
-        const files = toRun[i]
-        if (!files || stopped) return
-        statusEl.textContent = "Running…"
-        b.contentWindow?.postMessage({ type: "simulateproject", project: files }, "*")
-        toRun[i] = undefined
-    })
-)
 
 let debounce = 0
 function onProject(files: Editor.ProjectFiles, id: string) {
@@ -437,10 +422,8 @@ function setStopped(on: boolean) {
 /** Stop: reload the micro:bit page empty so the program ends, and clear the stage */
 function stopProgram() {
     setStopped(true)
-    toRun = []
     lastSent = ""
-    microbit.src = RUN_URL
-    microbit2.src = "about:blank"
+    runner.stop()
     $("microbit-wrap").classList.remove("two")
     resetStage()
     BeatBar.reset()
