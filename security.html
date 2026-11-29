@@ -27,6 +27,21 @@
                     <button id="clear">Clear</button>
                 </header>
                 <p class="note">Real radio also has range, lost packets and interference; this doesn't.</p>
+                <div id="tamper">
+                    <label>Change the next packet’s
+                        <select id="tamper-field">
+                            <option value="number">number</option>
+                            <option value="text">text or name</option>
+                        </select>
+                    </label>
+                    <label>to <input id="tamper-value" type="text" size="8" /></label>
+                    <button id="tamper-arm">Arm</button>
+                    <span id="tamper-status" role="status"></span>
+                </div>
+                <ul class="help">
+                    <li><b>Replay</b> (on each row) sends that message again, an exact copy, as if someone recorded it and played it back.</li>
+                    <li><b>Change the next packet</b> catches the next message of that kind on its way and changes it before anyone hears it.</li>
+                </ul>
                 <div class="scroll">
                     <table>
                         <thead><tr id="traffic-head"></tr></thead>

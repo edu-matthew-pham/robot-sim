@@ -32,7 +32,7 @@ export type RadioOptions = {
     /** Called on every radio packet from a board (e.g. to show micro:bit 2), with the packet as sent */
     onPacket?: (from: number, packet: any) => void
     /**
-     * Hook for the security page's replay and tamper (stage 2; not used yet).
+     * Hook for the security page's tamper.
      * Return the packet to deliver (the same one, or a changed copy), or
      * undefined to hold it back. Without it, every packet is delivered as sent.
      */
@@ -49,7 +49,7 @@ function deliver(b: HTMLIFrameElement | null | undefined, d: any) {
 
 /**
  * Sends a packet to every board except `from` (use -1 to send to all), as if a
- * board had sent it. For the security page's replay (stage 2; not used yet).
+ * board had sent it. For the security page's replay.
  */
 export function resend(packet: any, from = -1) {
     current?.boards().forEach((b, i) => {

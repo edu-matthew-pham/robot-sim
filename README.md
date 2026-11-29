@@ -12,8 +12,19 @@ First target: the Kitronik :MOVE Motor and dance-robot lessons.
   on the stage copy what the code does. No MakeCode approval is needed.
 - Physics and drawing use botsim's engine (see [NOTICE.md](NOTICE.md)).
 
-URL options: `?code=` (MakeCode JavaScript) and `?deps=` (extensions,
-`name=source` comma separated).
+URL options:
+
+- `?tutorial=` opens a MakeCode tutorial (a URL to its markdown, or a GitHub tutorial path);
+- `?debug=1` shows message counts and logs radio packets;
+- `?reset=1` clears the saved project and starts fresh.
+
+`?code=` and `?deps=` (loading a student's own code and extensions) aren't
+supported yet.
+
+`security.html` (Radio x-ray) is a second page for the Secret messages course:
+the student's radio program on two micro:bits, an optional eavesdropper, every
+radio message with who heard it, and replay and tamper. It takes the same URL
+options.
 
 ## Develop
 

@@ -10,7 +10,7 @@
 import "./security.css"
 import * as Editor from "../bridge/editor"
 import * as Radio from "../radio"
-import { decode } from "../radiopacket"
+import { changed, decode, MAX_NAME, MAX_TEXT, type DecodedPacket } from "../radiopacket"
 import { BoardRunner, EDITOR_URL, makeBoard } from "../boards"
 import { listenerTs, programFiles } from "./listener"
 
@@ -201,21 +201,28 @@ const head = $("traffic-head")
 const body = $("traffic-body")
 const MAX_ROWS = 500
 let rows = 0
+let replays = 0
+let tampers = 0
+/** What each row's Replay button sends: the packet as the receivers got it */
+const sentOf = new WeakMap<HTMLTableRowElement, { msg: any; from: number }>()
+
+/** Columns before the heard-by columns */
+const COLS = ["Time (s)", "From", "Group", "Type", "Name or text", "Number"]
 
 function renderHead() {
-    const cols = ["Time (s)", "From", "Group", "Type", "Name or text", "Number"]
     head.replaceChildren(
-        ...cols.map((c) => Object.assign(document.createElement("th"), { textContent: c })),
+        ...COLS.map((c) => Object.assign(document.createElement("th"), { textContent: c })),
         ...runner.boards.map((_, i) =>
             Object.assign(document.createElement("th"), { textContent: shortName(i), title: `Heard by ${boardName(i)}` })
-        )
+        ),
+        document.createElement("th")
     )
 }
 
 function clearTraffic() {
     rows = 0
     t0 = performance.now()
-    body.innerHTML = `<tr class="empty"><td colspan="${6 + runner.boards.length}">Radio messages appear here when a micro:bit sends one.</td></tr>`
+    body.innerHTML = `<tr class="empty"><td colspan="${COLS.length + 1 + runner.boards.length}">Radio messages appear here when a micro:bit sends one.</td></tr>`
     $("traffic-count").textContent = ""
 }
 
@@ -226,36 +233,153 @@ function cell(text: string, cls = "") {
     return td
 }
 
+function tag(text: string) {
+    return Object.assign(document.createElement("span"), { className: "tag", textContent: text })
+}
+
+/** A cell showing a value, or the old value struck out and the new one, if it was changed */
+function valueCell(before: string, after: string) {
+    const td = document.createElement("td")
+    if (before === after) td.textContent = after
+    else {
+        td.className = "changed"
+        td.append(Object.assign(document.createElement("s"), { textContent: before }), " → ",
+        Object.assign(document.createElement("span"), { className: "new", textContent: after }))
+    }
+    return td
+}
+
+const nameOrText = (p: DecodedPacket) =>
+    p.kind === "value" ? p.name ?? "" : p.kind === "string" ? `"${p.text}"` : p.kind === "buffer" ? `[${p.bytes?.join(" ")}]` : ""
+const numberOf = (p: DecodedPacket) => (p.number === undefined ? "" : String(p.number))
+
+/**
+ * Adds a row for a packet. `from` is the sending board, or -1 for a replay
+ * (then `replayOf` is the board that first sent it). `before` is the packet as
+ * sent, if it was changed on the way.
+ */
+function addRow(msg: any, from: number, opts: { before?: any; replayOf?: number } = {}) {
+    const p = decode(msg)
+    if (!p) return
+    const was = opts.before ? decode(opts.before) ?? p : p
+    if (rows === 0) body.replaceChildren()
+    const tr = document.createElement("tr")
+    const replay = from < 0
+    const fromCell = cell(replay ? "Replay" : boardName(from), replay ? "from" : isEve(from) ? "from eve" : "from")
+    if (replay) {
+        tr.className = "replay"
+        fromCell.title = `A copy of a message ${opts.replayOf !== undefined ? boardName(opts.replayOf) : "a board"} sent, played back`
+    }
+    if (opts.before) {
+        tr.className = "tampered"
+        fromCell.append(tag("tampered"))
+        fromCell.title = "Changed on its way: the receivers got the new value"
+    }
+    const btn = Object.assign(document.createElement("button"), { textContent: "Replay", title: "Send this exact message again" })
+    btn.addEventListener("click", () => replay_(tr))
+    const act = document.createElement("td")
+    act.className = "act"
+    act.append(btn)
+    tr.append(
+        cell(((performance.now() - t0) / 1000).toFixed(1)),
+        fromCell,
+        cell(String(p.group)),
+        cell(p.kind === "string" ? "text" : p.kind),
+        valueCell(nameOrText(was), nameOrText(p)),
+        valueCell(numberOf(was), numberOf(p)),
+        ...runner.boards.map((_, i) => {
+            if (i === from) return cell("sent", "no")
+            const g = groups[i]
+            if (g === undefined) return cell("?", "no")
+            return g === p.group ? cell("✓", isEve(i) ? "yes eve" : "yes") : cell("–", "no")
+        }),
+        act
+    )
+    sentOf.set(tr, { msg, from: replay ? opts.replayOf ?? -1 : from })
+    body.append(tr)
+    rows++
+    if (rows > MAX_ROWS) body.firstElementChild?.remove()
+    $("traffic-count").textContent = `${rows} message${rows === 1 ? "" : "s"}`
+    // scroll down only (scrollIntoView would also scroll sideways in the narrow panel)
+    const scroll = body.closest(".scroll")!
+    scroll.scrollTop = scroll.scrollHeight
+}
+
+// Replay: the same bytes on the same group, to every board (the sender too, as
+// a real board would hear a replay of its own message)
+function replay_(tr: HTMLTableRowElement) {
+    const sent = sentOf.get(tr)
+    if (!sent || stopped) return
+    Radio.resend(sent.msg, -1)
+    replays++
+    addRow(sent.msg, -1, { replayOf: sent.from })
+}
+
+// --- Tamper: change the next matching packet on its way ---------------------------------
+
+const tamperBar = $("tamper")
+const tamperField = $<HTMLSelectElement>("tamper-field")
+const tamperValue = $<HTMLInputElement>("tamper-value")
+const tamperArm = $<HTMLButtonElement>("tamper-arm")
+const tamperStatus = $("tamper-status")
+let armed: { field: "number"; number: number } | { field: "text"; text: string } | undefined
+
+function setArmed(a: typeof armed, status = "") {
+    armed = a
+    tamperBar.classList.toggle("armed", !!a)
+    tamperArm.textContent = a ? "Disarm" : "Arm"
+    tamperField.disabled = tamperValue.disabled = !!a
+    tamperStatus.textContent = status
+}
+
+tamperField.addEventListener("change", () => {
+    tamperValue.placeholder = tamperField.value === "number" ? "e.g. 999" : "e.g. hi"
+})
+tamperField.dispatchEvent(new Event("change"))
+
+tamperArm.addEventListener("click", () => {
+    if (armed) return setArmed(undefined, "Disarmed.")
+    const raw = tamperValue.value.trim()
+    if (tamperField.value === "number") {
+        const n = Number(raw)
+        if (raw === "" || !Number.isFinite(n)) return void (tamperStatus.textContent = "Type a number first.")
+        setArmed({ field: "number", number: n }, "Armed: waiting for the next message with a number…")
+    } else {
+        if (raw === "") return void (tamperStatus.textContent = "Type the new text first.")
+        setArmed({ field: "text", text: raw }, "Armed: waiting for the next message with text or a name…")
+    }
+})
+
+/** The armed change applied to this packet, if it matches; otherwise undefined */
+function tamper(msg: any): any | undefined {
+    if (!armed) return undefined
+    const p = decode(msg)
+    if (!p) return undefined
+    if (armed.field === "number" && (p.kind === "number" || p.kind === "value")) return changed(msg, { number: armed.number })
+    if (armed.field === "text" && (p.kind === "string" || p.kind === "value")) return changed(msg, { text: armed.text })
+    return undefined
+}
+
 Radio.init({
     boards: () => runner.boards,
-    onPacket: (from, d) => {
+    intercept: (from, d) => {
         const p = decode(d)
-        if (!p) return
+        if (!p) return d
         groups[from] = p.group // a board's real group shows in what it sends
         renderCaptions()
-        if (rows === 0) body.replaceChildren()
-        const tr = document.createElement("tr")
-        const kind = p.kind === "string" ? "text" : p.kind
-        const what = p.kind === "value" ? p.name : p.kind === "string" ? `"${p.text}"` : p.kind === "buffer" ? `[${p.bytes?.join(" ")}]` : ""
-        tr.append(
-            cell(((performance.now() - t0) / 1000).toFixed(1)),
-            cell(boardName(from), isEve(from) ? "eve" : ""),
-            cell(String(p.group)),
-            cell(kind),
-            cell(what ?? ""),
-            cell(p.number === undefined ? "" : String(p.number)),
-            ...runner.boards.map((_, i) => {
-                if (i === from) return cell("sent", "no")
-                const g = groups[i]
-                if (g === undefined) return cell("?", "no")
-                return g === p.group ? cell("✓", isEve(i) ? "yes eve" : "yes") : cell("–", "no")
-            })
-        )
-        body.append(tr)
-        rows++
-        if (rows > MAX_ROWS) body.firstElementChild?.remove()
-        $("traffic-count").textContent = `${rows} message${rows === 1 ? "" : "s"}`
-        tr.scrollIntoView({ block: "nearest" })
+        const out = tamper(d)
+        if (out && armed) {
+            const a = armed
+            const q = decode(out)!
+            const trimmed = a.field === "text" && (p.kind === "value" ? q.name : q.text) !== a.text
+            tampers++
+            setArmed(undefined, `Changed one message from ${boardName(from)}.` +
+                (trimmed ? ` It was cut to fit (${p.kind === "value" ? `names have ${MAX_NAME} letters at most` : `text has ${MAX_TEXT} at most`}).` : ""))
+            addRow(out, from, { before: d })
+            return out
+        }
+        addRow(d, from)
+        return d
     },
 })
 
@@ -278,7 +402,7 @@ if (params.get("debug") === "1") {
     setInterval(() => {
         pre.textContent =
             [...counts].map(([k, n]) => `${k} × ${n}`).join("\n") +
-            `\ngroups: ${groups.map((g) => g ?? "?").join(" ")}; eavesdropper: ${eve ? `board ${eve.index + 1}, group ${eve.group}` : "none"}; rows: ${rows}`
+            `\ngroups: ${groups.map((g) => g ?? "?").join(" ")}; eavesdropper: ${eve ? `board ${eve.index + 1}, group ${eve.group}` : "none"}; rows: ${rows}; replays: ${replays}; tampers: ${tampers}; armed: ${armed ? armed.field : "no"}`
     }, 500)
 }
 
