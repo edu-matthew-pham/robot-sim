@@ -29,9 +29,17 @@ let lastAt = 0
 
 export type RadioOptions = {
     boards: Boards
-    /** Called on every radio packet from a board (e.g. to show micro:bit 2) */
-    onPacket?: (from: number) => void
+    /** Called on every radio packet from a board (e.g. to show micro:bit 2), with the packet as sent */
+    onPacket?: (from: number, packet: any) => void
+    /**
+     * Hook for the security page's replay and tamper (stage 2; not used yet).
+     * Return the packet to deliver (the same one, or a changed copy), or
+     * undefined to hold it back. Without it, every packet is delivered as sent.
+     */
+    intercept?: (from: number, packet: any) => any | undefined
 }
+
+let current: RadioOptions | undefined
 
 function deliver(b: HTMLIFrameElement | null | undefined, d: any) {
     const w = b?.contentWindow
@@ -39,7 +47,18 @@ function deliver(b: HTMLIFrameElement | null | undefined, d: any) {
     for (let f = 0; f < w.frames.length; f++) w.frames[f].postMessage(d, "*")
 }
 
+/**
+ * Sends a packet to every board except `from` (use -1 to send to all), as if a
+ * board had sent it. For the security page's replay (stage 2; not used yet).
+ */
+export function resend(packet: any, from = -1) {
+    current?.boards().forEach((b, i) => {
+        if (i !== from) deliver(b, packet)
+    })
+}
+
 export function init(opts: RadioOptions) {
+    current = opts
     window.addEventListener("message", (ev) => {
         const d = ev.data
         if (d?.type !== "radiopacket") return
@@ -58,9 +77,11 @@ export function init(opts: RadioOptions) {
                 rawType: d.payload?.type, bufferIsUint8: raw instanceof Uint8Array, buffer: raw ? [...new Uint8Array(raw)] : null,
                 rssi: d.rssi, serial: d.serial, time: d.time, decoded: decode(d) }))
         }
-        opts.onPacket?.(from)
+        opts.onPacket?.(from, d)
+        const out = opts.intercept ? opts.intercept(from, d) : d
+        if (!out) return
         list.forEach((b, i) => {
-            if (i !== from) deliver(b, d)
+            if (i !== from) deliver(b, out)
         })
     })
 }

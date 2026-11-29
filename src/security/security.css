@@ -1,0 +1,34 @@
+html, body { margin: 0; height: 100%; }
+body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; color: #222; }
+#app { display: flex; height: 100vh; }
+#side { width: 480px; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; overflow: auto; }
+#editor { flex: 1; border: 0; min-width: 0; background: #fff; }
+#title { display: flex; flex-direction: column; }
+#title strong { font-size: 15px; }
+#title span { color: #555; }
+#boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: none; }
+#boards figure { margin: 0; }
+#boards iframe { width: 100%; aspect-ratio: 1.22 / 1; border: 0; background: transparent; display: block; }
+#boards figcaption { text-align: center; font-size: 12px; color: #444; }
+#boards figure.eve figcaption { color: #8a2be2; font-weight: 600; }
+#controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#controls button { font: inherit; padding: 2px 8px; }
+#controls .sep { flex: 1; }
+#controls input { width: 4em; font: inherit; }
+#traffic { display: flex; flex-direction: column; min-height: 200px; flex: 1; background: #fff; border-radius: 6px; padding: 6px; }
+#traffic header { display: flex; align-items: center; gap: 8px; }
+#traffic header button { margin-left: auto; font: inherit; }
+#traffic-count { color: #666; }
+#traffic .note { margin: 2px 0 6px; color: #666; font-size: 12px; }
+#traffic .scroll { overflow: auto; flex: 1; }
+#traffic table { border-collapse: collapse; width: 100%; font-size: 12px; }
+#traffic th, #traffic td { padding: 2px 4px; border-bottom: 1px solid #eee; text-align: left; white-space: nowrap; }
+#traffic th { position: sticky; top: 0; background: #fff; }
+#traffic td.yes { color: #1a7f37; font-weight: 600; text-align: center; }
+#traffic td.no { color: #bbb; text-align: center; }
+#traffic td.eve { color: #8a2be2; }
+#traffic tr.empty td { color: #888; font-style: italic; }
+#heard { background: #f5efff; border-radius: 6px; padding: 6px; }
+#heard ol { margin: 4px 0 0; padding-left: 20px; max-height: 8rem; overflow: auto; font-family: ui-monospace, monospace; font-size: 12px; }
+#status { color: #666; font-size: 12px; }
+#debug { font-size: 10px; white-space: pre-wrap; background: #fff; padding: 4px; max-height: 12rem; overflow: auto; }
