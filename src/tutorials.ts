@@ -1,8 +1,10 @@
 /**
  * Tutorials menu: the robot-dance tutorials, each opened in this page with
- * ?tutorial=github:… (see bridge/editor.ts). Edit the list to add or reorder.
+ * ?tutorial=<raw GitHub URL>, which this page fetches and imports (see bridge/editor.ts).
+ * The github: form goes through MakeCode's GitHub service, which 404s on these files.
+ * Edit the list to add or reorder.
  */
-const REPO = "edu-matthew-pham/robot-dance/tutorials"
+const BASE = "https://raw.githubusercontent.com/edu-matthew-pham/robot-dance/main/tutorials"
 
 export const TUTORIALS: { slug: string; title: string; summary: string }[] = [
     { slug: "sample-routine", title: "Sample dance routine", summary: "Watch a finished routine and try changing it" },
@@ -14,12 +16,12 @@ export const TUTORIALS: { slug: string; title: string; summary: string }[] = [
     { slug: "conductor", title: "Conductor", summary: "Music and a start cue for a crew, by radio" },
 ]
 
-export const tutorialLink = (slug: string) => `?tutorial=github:${REPO}/${slug}`
+export const tutorialLink = (slug: string) => `?tutorial=${encodeURIComponent(`${BASE}/${slug}.md`)}`
 
 /** Fill the menu and mark the tutorial that is open, if any. */
 export function renderTutorialMenu(menu: HTMLDetailsElement, current: string | null) {
     const list = menu.querySelector("ol") as HTMLOListElement
-    const open = current?.replace(/^github:/, "").split("/").pop() ?? null
+    const open = current?.split("/").pop()?.replace(/\.md$/, "") ?? null
     list.replaceChildren(...TUTORIALS.map((t) => {
         const li = document.createElement("li")
         const a = document.createElement("a")
