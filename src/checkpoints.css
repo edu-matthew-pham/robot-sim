@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: #e9eef2; color: #222; }
+main { max-width: 860px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+.lead { color: #444; margin: 0 0 14px; }
+#status { color: #777; font-style: italic; }
+section { background: #fff; border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; }
+section > h2 { font-size: 16px; margin: 4px 0 8px; }
+section > h2 a { font-size: 12px; font-weight: 400; margin-left: 8px; color: #0b5cad; }
+.cp { border-top: 1px solid #e3e8ec; padding: 6px 0; }
+.cp-row { display: flex; align-items: center; gap: 8px; }
+.cp-name { flex: 1; }
+.cp-name small { color: #888; margin-right: 6px; }
+.cp a.open, .cp button { font-size: 12px; padding: 3px 10px; border-radius: 4px; border: 1px solid #c9d1d8; background: #fff; color: #0b5cad; text-decoration: none; cursor: pointer; }
+.cp a.open { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+.cp details summary { font-size: 12px; color: #777; cursor: pointer; }
+.cp pre { margin: 4px 0 0; background: #f6f8fa; padding: 8px; border-radius: 4px; font: 12px/1.4 ui-monospace, monospace; overflow: auto; }
+.err { color: #c33; }

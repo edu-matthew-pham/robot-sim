@@ -13,6 +13,7 @@ import * as Audience from "./views/audience"
 import { STAGE } from "./maps/stage"
 import { obstacle } from "./maps/obstacles"
 import { Entity } from "./engine/sim/entity"
+import { renderTutorialMenu } from "./tutorials"
 
 const ROBOT_EXTENSION = { "microbit-robot": "github:edu-matthew-pham/microbit-robot#v2.9.3" }
 
@@ -462,6 +463,8 @@ window.addEventListener("message", (ev) => {
     const d = ev.data
     if (d?.type === "pxthost" && (d.action === "tutorialevent" || d.action === "workspaceloaded")) nudgeEditor()
 })
+
+renderTutorialMenu($<HTMLDetailsElement>("tutorials"), new URLSearchParams(location.search).get("tutorial"))
 
 Editor.init({
     iframe: editor,
