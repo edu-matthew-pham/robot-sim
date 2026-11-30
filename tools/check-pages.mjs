@@ -83,7 +83,8 @@ async function open(url) {
     console.log("debug:\n" + s.dbg)
     check("security: traffic rows", s.count >= 10, `${s.count}`)
     check("security: all kinds decoded", ["number", "text", "value"].every((k) => s.rows.some((r) => r.includes(` ${k} `))))
-    check("security: eavesdropper heard on group 7", s.rows.some((r) => r.endsWith("✓")))
+    // the eavesdropper is the last heard column, just before the Replay button
+    check("security: eavesdropper heard on group 7", s.rows.some((r) => r.split(" | ").at(-2) === "✓"))
     check("security: eavesdropper's own list", s.heard.length >= 3, `${s.heard.length}`)
     check("security: no page errors", errs.length === 0, errs.join("; "))
     await p.close()
