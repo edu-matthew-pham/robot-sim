@@ -11,6 +11,11 @@
  * hold; a move that ran over is shown in red. The last run stays on screen, so the
  * next run plays through it with a playhead. Recorded, not predicted: it shows
  * what the code did, which is what testing is.
+ *
+ * Turn maths: how many counts each spin needs at this tempo, worked out with the
+ * student's own tempo and full-turn time ("setup" message). When a spin or box
+ * doesn't have enough counts, the extension cuts the turn short to stay on the
+ * beat ("turn" message tells us in advance); the beat bar warns with the sum.
  */
 
 type MoveMessage = { type: "move"; move: string; counts: number; bpm: number }
@@ -24,6 +29,8 @@ type Entry = {
     hold?: number
     /** where the next move started (set when it does) */
     next?: number
+    /** the turn was cut short to stay on the beat */
+    cut?: boolean
 }
 
 let el: HTMLElement
@@ -48,6 +55,12 @@ let previous: Entry[] = [] // the last run, shown until this run gets there
 let bpm = 120
 let open = false
 let frame = 0
+
+let setup: { bpm: number; fullTurnMs: number; spinSpeed?: number } | undefined
+let warning = "" // for the move that is running
+let lastWarning = ""
+let mathsEl: HTMLDetailsElement
+let mathsBody: HTMLElement
 
 const MAX_BARS = 32
 
@@ -74,6 +87,17 @@ export function init(container: HTMLElement) {
     scoreEl.id = "score"
     scoreEl.setAttribute("aria-label", "Score: the routine as it ran, one row per bar of 4 counts")
     el.after(scoreEl)
+
+    mathsEl = document.createElement("details")
+    mathsEl.id = "turn-maths"
+    const sum = document.createElement("summary")
+    sum.textContent = "Turn maths"
+    mathsBody = document.createElement("div")
+    mathsEl.append(sum, mathsBody)
+    mathsEl.addEventListener("toggle", () => {
+        if (mathsEl.open) mathsEl.classList.remove("warn")
+    })
+    scoreEl.after(mathsEl)
 
     try {
         open = localStorage.getItem("robotsim.score") === "open"
@@ -105,12 +129,19 @@ export function reset(newCode = false) {
     score = []
     scoreBoard = -1
     move = undefined
+    warning = ""
+    if (newCode) {
+        setup = undefined
+        lastWarning = ""
+        mathsEl?.classList.remove("warn")
+    }
     beats = 0
     lastTick = 0
     moveStartBeat = 0
     if (el) el.classList.add("idle")
     render()
     renderScore()
+    renderMaths()
 }
 
 /** Where we are now, in beats from the first beat of the run */
@@ -148,7 +179,28 @@ export function onMessage(msg: any, board = 0) {
         // a move and its first beat happen together; the tick may arrive first
         moveStartBeat = beats > 0 && now - lastTick < 150 ? beats - 1 : beats
         record(move)
+        warning = ""
         el.classList.remove("idle")
+    } else if (msg?.type === "setup") {
+        setup = { bpm: msg.bpm, fullTurnMs: msg.fullTurnMs, spinSpeed: msg.spinSpeed }
+        bpm = msg.bpm || bpm
+        renderMaths()
+        return
+    } else if (msg?.type === "turn") {
+        if (scoreBoard >= 0 && board !== scoreBoard) return
+        setup = { ...(setup ?? {}), bpm: msg.bpm, fullTurnMs: msg.fullTurnMs } as any
+        const w = turnWarning(msg)
+        if (w) {
+            warning = w
+            lastWarning = w
+            const cur = score[score.length - 1]
+            if (cur) cur.cut = true
+            if (!mathsEl.open) mathsEl.classList.add("warn")
+        }
+        renderMaths()
+        render()
+        renderScore()
+        return
     } else if (msg?.type === "hold") {
         if (board !== scoreBoard) return
         const cur = score[score.length - 1]
@@ -177,14 +229,18 @@ function render() {
     }
     const counts = Math.max(1, Math.round(move.counts))
     const n = Math.max(1, beats - moveStartBeat)
-    // only spins can run past their counts (they always finish the turn);
-    // anything else past its counts means the routine has finished
-    const overrun = move.move.startsWith("spin") && n <= counts + 2
+    // Dance moves never run past their counts (robot-dance v0.6.0 cuts a turn short
+    // instead; older versions let spins run over by up to 2 counts)
+    const overrun = !setup && move.move.startsWith("spin") && n <= counts + 2
     if (n > counts && !overrun) {
         // nothing new for a while after the last move: the routine has finished
         dots.forEach((d) => d.classList.remove("on"))
         textEl.textContent = `${move.bpm} bpm · end of routine`
         el.classList.add("idle")
+        return
+    }
+    if (warning && n <= counts) {
+        textEl.textContent = `${move.bpm} bpm · ⚠ ${warning}`
         return
     }
     textEl.textContent =
@@ -203,7 +259,7 @@ function hue(name: string) {
     return h
 }
 
-type Piece = { from: number; to: number; kind: "turn" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number }
+type Piece = { from: number; to: number; kind: "turn" | "cut" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number }
 
 /** Splits the entries into pieces: turn, hold, the rest of the move, and running over */
 function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
@@ -212,7 +268,7 @@ function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
         const end = e.start + e.counts
         // where it really ended: the next move's start; for a spin still going, its
         // turn or now (spins finish the turn even past their counts)
-        const spinning = !ghost && e.next === undefined && e.name.startsWith("spin")
+        const spinning = !ghost && !setup && e.next === undefined && e.name.startsWith("spin")
         const actualEnd = e.next ?? (spinning ? Math.max(end, e.hold ?? upTo) : end)
         const prevName = entries[i - 1]?.name
         const label = e.name !== prevName || entries[i - 1]?.next !== e.start ? e.name : undefined
@@ -223,10 +279,10 @@ function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
             out.push({ ...base, from: e.start, to: Math.min(end, actualEnd), kind: "rest", label })
         } else if (e.hold !== undefined) {
             const turnEnd = Math.min(e.hold, end, actualEnd)
-            out.push({ ...base, from: e.start, to: turnEnd, kind: "turn", label, title: title + " (turn)" })
+            out.push({ ...base, from: e.start, to: turnEnd, kind: e.cut ? "cut" : "turn", label, title: title + (e.cut ? " (turn cut short)" : " (turn)") })
             if (turnEnd < Math.min(end, actualEnd)) out.push({ ...base, from: turnEnd, to: Math.min(end, actualEnd), kind: "hold", title: title + " (hold)" })
         } else {
-            out.push({ ...base, from: e.start, to: Math.min(end, actualEnd), kind: "move", label })
+            out.push({ ...base, from: e.start, to: Math.min(end, actualEnd), kind: e.cut ? "cut" : "move", label, title: title + (e.cut ? " (turn cut short)" : "") })
         }
         if (actualEnd > end + 0.05) out.push({ ...base, from: end, to: actualEnd, kind: "over", title: `${e.name}: ran over its ${e.counts} counts` })
     })
@@ -277,7 +333,9 @@ function renderScore() {
             const to = Math.min(p.to, hi)
             if (to - from < 0.01) continue
             const s = document.createElement("div")
-            s.className = `score-span ${p.kind}${p.ghost ? " ghost" : ""}`
+            // the red "cut short" edge only where the turn actually stopped
+            const kind = p.kind === "cut" && to < p.to ? "turn" : p.kind
+            s.className = `score-span ${kind}${p.ghost ? " ghost" : ""}`
             s.style.left = `${((from - lo) / 4) * 100}%`
             s.style.width = `${((to - from) / 4) * 100}%`
             if (p.h >= 0) s.style.setProperty("--h", String(p.h))
@@ -298,7 +356,7 @@ function renderScore() {
     key.className = "score-key"
     key.innerHTML =
         '<span><i class="k turn"></i>move or turn</span><span><i class="k hold"></i>hold</span>' +
-        '<span><i class="k over"></i>ran over</span><span><i class="k ghost"></i>last run</span>'
+        '<span><i class="k cut"></i>turn cut short</span><span><i class="k over"></i>ran over</span><span><i class="k ghost"></i>last run</span>'
     scoreEl.append(key)
 }
 
@@ -316,4 +374,50 @@ function tick() {
         frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
+}
+
+// --- turn maths -------------------------------------------------------------------
+
+/** One count in ms, the way the extension works it out (whole ms) */
+function countMs(b: number) {
+    return Math.floor(60000 / b)
+}
+
+function num(x: number) {
+    return (Math.round(x * 10) / 10).toString()
+}
+
+/** The warning for a turn that won't fit its counts, or "" if it fits */
+function turnWarning(m: { turns: number; counts: number; bpm: number; fullTurnMs: number }): string {
+    const c = countMs(m.bpm)
+    const need = Math.round(m.turns * m.fullTurnMs)
+    const have = Math.round(m.counts * c)
+    if (need <= have) return ""
+    const name = move?.move ?? "turn"
+    if (m.turns === 0.25) return `${name}: each quarter turn needs ${need} ms but gets ${have} ms, so it's cut short. Give the box more counts.`
+    const needCounts = Math.ceil(need / c - 1e-9)
+    const exact = Math.abs(need / c - needCounts) < 1e-9
+    return `${name} needs ${need} ms ÷ ${c} = ${num(need / c)} counts${exact ? "" : ` → ${needCounts}`}. It has ${num(m.counts)}, so the turn is cut short.`
+}
+
+function renderMaths() {
+    if (!mathsBody) return
+    if (!setup || !setup.bpm || !setup.fullTurnMs) {
+        mathsBody.innerHTML = '<p class="maths-empty">Run your code: this uses the tempo and full-turn time from your Dance blocks.</p>'
+        return
+    }
+    const b = setup.bpm
+    const c = countMs(b)
+    const full = setup.fullTurnMs
+    const row = (name: string, turns: number) => {
+        const need = Math.round(turns * full)
+        const n = Math.ceil(need / c - 1e-9)
+        return `<tr><td>${name}</td><td>${need} ms ÷ ${c} = ${num(need / c)}</td><td><b>${n} count${n === 1 ? "" : "s"}</b></td></tr>`
+    }
+    mathsBody.innerHTML =
+        `<p>1 count = 60000 ÷ ${b} bpm = <b>${c} ms</b><br>Full turn = <b>${full} ms</b>${setup.spinSpeed ? ` at ${setup.spinSpeed}%` : ""}</p>` +
+        `<table><tr><th>Spin</th><th>turn ÷ 1 count</th><th>needs</th></tr>` +
+        row("pivot (½ turn)", 0.5) + row("full turn", 1) + row("twirl (2 turns)", 2) +
+        `</table><p class="maths-note">Round <b>up</b>: a turn that doesn't fit is cut short. Spare counts become a hold.</p>` +
+        (lastWarning ? `<p class="maths-warn">⚠ Last warning: ${lastWarning}</p>` : "")
 }

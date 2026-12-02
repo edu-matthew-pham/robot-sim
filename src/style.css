@@ -131,6 +131,22 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #score .score-cells > span { border-color: #3a3542; }
 #app.expanded #score .score-row.phrase-end { border-color: #5a5562; }
 #app.expanded #score .score-playhead { background: #fff; }
+#score .score-span.cut { box-shadow: inset -4px 0 0 #d62828; }
+#score .score-key .k.cut { background: hsl(200 55% 45%); box-shadow: inset -4px 0 0 #d62828; }
+
+/* Turn maths (src/beatbar.ts) */
+#turn-maths { flex: none; font-size: 12px; color: #444; }
+#turn-maths summary { cursor: pointer; font-weight: 600; color: #333; }
+#turn-maths.warn summary { color: #c1121f; }
+#turn-maths.warn summary::after { content: " \26A0  a spin was cut short"; font-weight: 400; }
+#turn-maths p { margin: 4px 0; }
+#turn-maths table { border-collapse: collapse; margin: 4px 0; }
+#turn-maths th, #turn-maths td { text-align: left; padding: 2px 10px 2px 0; font-variant-numeric: tabular-nums; }
+#turn-maths th { color: #777; font-weight: 400; }
+#turn-maths .maths-empty, #turn-maths .maths-note { color: #888; }
+#turn-maths .maths-warn { color: #c1121f; }
+#app.expanded #turn-maths { grid-column: 2; color: #ccc; }
+#app.expanded #turn-maths summary { color: #ddd; }
 
 /* Tutorials menu (src/tutorials.ts) */
 #tutorials { font-size: 12px; color: #555; flex: none; }

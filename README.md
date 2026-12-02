@@ -26,6 +26,11 @@ counts, each Dance move as a span, spins split into turn and hold, moves that ra
 over in red. It records from the robot-dance extension's messages (v0.6.0+ for
 turn and hold); the last run stays faded until the next run replaces it.
 
+**Turn maths** (under the score) works out how many counts each spin needs from the
+code's own tempo and full-turn time. When a spin doesn't have enough counts,
+robot-dance v0.6.0 cuts the turn short to stay on the beat; the beat bar warns with
+the sum, the score marks the turn with a red edge, and Turn maths is flagged.
+
 `security.html` (Radio x-ray) is a second page for the Secret messages course:
 the student's radio program on two micro:bits, an optional eavesdropper, every
 radio message with who heard it, and replay and tamper. It takes the same URL
