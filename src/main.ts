@@ -265,7 +265,7 @@ window.addEventListener("message", (ev) => {
     const d = ev.data
     if (d?.type !== "messagepacket" || d.channel !== "dance") return
     try {
-        BeatBar.onMessage(JSON.parse(new TextDecoder().decode(new Uint8Array(d.data))))
+        BeatBar.onMessage(JSON.parse(new TextDecoder().decode(new Uint8Array(d.data))), boardOf(ev.source))
     } catch (e) {
         console.error(e)
     }
@@ -390,7 +390,7 @@ function simulate(files: Editor.ProjectFiles, force = false) {
     lastSent = key
     messages = 0
     resetStage()
-    BeatBar.reset()
+    BeatBar.reset(true)
     statusEl.textContent = "Starting…"
     // radio programs: micro:bit 2 joins with the first radio message (like MakeCode)
     crew!.radio = Radio.usesRadio(files["main.ts"])
