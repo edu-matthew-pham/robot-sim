@@ -9,11 +9,12 @@ const BASE = "https://raw.githubusercontent.com/edu-matthew-pham/robot-dance/mai
 export const TUTORIALS: { slug: string; title: string; summary: string }[] = [
     { slug: "sample-routine", title: "Sample dance routine", summary: "Watch a finished routine and try changing it" },
     { slug: "robot-moves", title: "Robot moves", summary: "Drive, spin and find your full turn" },
-    { slug: "moves-to-the-beat", title: "Moves to the beat", summary: "Tempo, counts and rests" },
-    { slug: "arms-lights-own-moves", title: "Arms, lights and your own moves", summary: "Servo arms, lights and making a move" },
+    { slug: "moves-to-the-beat", title: "Moves to the beat", summary: "Tempo by hand, then the Dance blocks" },
+    { slug: "conductor", title: "Conductor", summary: "Music and a start cue, by radio" },
+    { slug: "your-own-music", title: "Write your own music", summary: "Your own tune, with moves for each phrase" },
+    { slug: "arms-lights-own-moves", title: "Arms, lights and custom moves", summary: "Servo arms, lights, changing and combining moves" },
+    { slug: "move-from-scratch", title: "A move from scratch", summary: "Rebuild a move by hand, then make it yours" },
     { slug: "first-routine", title: "Your first routine", summary: "Put it together on your own" },
-    { slug: "your-own-music", title: "Write your own music", summary: "A simplified version of your song, in time" },
-    { slug: "conductor", title: "Conductor", summary: "Music and a start cue for a crew, by radio" },
 ]
 
 export const tutorialLink = (slug: string) => `?tutorial=${encodeURIComponent(`${BASE}/${slug}.md`)}`
