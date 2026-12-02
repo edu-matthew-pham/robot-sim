@@ -35,6 +35,8 @@ type Entry = {
     cut?: boolean
     /** for a turn cut short: how many beats the whole turn needed */
     needBeats?: number
+    /** for a spin: its numbers, so clicking it in the Score loads it onto Turn maths */
+    spin?: TurnMaths.Spin
 }
 
 let el: HTMLElement
@@ -93,6 +95,14 @@ export function init(container: HTMLElement) {
     scoreEl.id = "score"
     scoreEl.setAttribute("aria-label", "Score: the routine as it ran, one row per bar of 4 counts")
     el.after(scoreEl)
+    // click a spin in the Score: show its numbers on Turn maths (trying things there never changes the program)
+    scoreEl.addEventListener("click", (ev) => {
+        const span = (ev.target as HTMLElement).closest(".score-span") as any
+        if (!span?.spin) return
+        TurnMaths.show(span.spin)
+        mathsEl.open = true
+        mathsEl.scrollIntoView({ block: "nearest" })
+    })
 
     mathsEl = document.createElement("details")
     mathsEl.id = "turn-maths"
@@ -197,6 +207,9 @@ export function onMessage(msg: any, board = 0) {
     } else if (msg?.type === "turn") {
         if (scoreBoard >= 0 && board !== scoreBoard) return
         setup = { ...(setup ?? {}), bpm: msg.bpm, fullTurnMs: msg.fullTurnMs } as any
+        const last = score[score.length - 1]
+        if (last && msg.turns !== 0.25)
+            last.spin = { turns: msg.turns, counts: msg.counts, bpm: msg.bpm, fullTurnMs: msg.fullTurnMs }
         const w = turnWarning(msg)
         if (w) {
             warning = w
@@ -271,7 +284,7 @@ function hue(name: string) {
     return h
 }
 
-type Piece = { from: number; to: number; kind: "turn" | "cut" | "missing" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number }
+type Piece = { from: number; to: number; kind: "turn" | "cut" | "missing" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number; spin?: TurnMaths.Spin }
 
 /** Splits the entries into pieces: turn, hold, the rest of the move, and running over */
 function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
@@ -286,7 +299,7 @@ function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
         const label = e.name !== prevName || entries[i - 1]?.next !== e.start ? e.name : undefined
         const title = `${e.name}: ${e.counts} count${e.counts === 1 ? "" : "s"}`
         const h = hue(e.name)
-        const base = { ghost, h, title }
+        const base = { ghost, h, title, spin: e.spin }
         if (e.name === "rest") {
             out.push({ ...base, from: e.start, to: Math.min(end, actualEnd), kind: "rest", label })
         } else if (e.hold !== undefined) {
@@ -358,7 +371,11 @@ function renderScore() {
             s.style.left = `${((from - lo) / 4) * 100}%`
             s.style.width = `${((to - from) / 4) * 100}%`
             if (p.h >= 0) s.style.setProperty("--h", String(p.h))
-            s.title = p.title
+            s.title = p.spin ? `${p.title}. Click for its turn maths` : p.title
+            if (p.spin) {
+                s.classList.add("clickable")
+                ;(s as any).spin = p.spin
+            }
             if (p.label && from === p.from) s.textContent = p.label
             cells.append(s)
         }
