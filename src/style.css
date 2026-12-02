@@ -100,7 +100,7 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #beat-bar .score-toggle { background: #2a2630; border-color: #4a4552; color: #ccc; }
 
 /* Score: the routine as it ran, one row per bar of 4 (src/beatbar.ts) */
-#score { flex: none; font-size: 11px; color: #444; max-height: 320px; overflow-y: auto; }
+#score { position: relative; flex: none; font-size: 11px; color: #444; max-height: 320px; overflow-y: auto; }
 #score[hidden] { display: none; }
 #score .score-empty { color: #999; font-style: italic; padding: 4px 0; }
 #score .score-row { display: flex; align-items: stretch; gap: 6px; height: 24px; }

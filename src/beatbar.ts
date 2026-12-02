@@ -63,6 +63,7 @@ let frame = 0
 let setup: { bpm: number; fullTurnMs: number; spinSpeed?: number } | undefined
 let warning = "" // for the move that is running
 let lastWarning = ""
+let lastPlayBar = -1 // the bar the playhead was last in, for auto-scrolling
 let cutSpin: { turns: number; counts: number } | undefined // the last spin cut short, shown on the board
 let mathsEl: HTMLDetailsElement
 let mathsBody: HTMLElement
@@ -136,6 +137,7 @@ export function reset(newCode = false) {
     scoreBoard = -1
     move = undefined
     warning = ""
+    lastPlayBar = -1
     if (newCode) {
         setup = undefined
         lastWarning = ""
@@ -315,7 +317,11 @@ function renderScore() {
     const lastBeat = all.reduce((m, p) => Math.max(m, p.to), 0)
     const bars = Math.min(MAX_BARS, Math.max(2, Math.ceil(lastBeat / 4)))
 
+    // rebuilding empties the box for a moment, which would reset its scroll position
+    const keepScroll = scoreEl.scrollTop
     scoreEl.innerHTML = ""
+    let playRow: HTMLElement | undefined
+    let playBar = -1
     if (!all.length) {
         const empty = document.createElement("div")
         empty.className = "score-empty"
@@ -359,6 +365,8 @@ function renderScore() {
         if (score.length && now >= lo && now < hi && beats > 0 && !el.classList.contains("idle")) {
             const ph = document.createElement("div")
             ph.className = "score-playhead"
+            playRow = row
+            playBar = b
             ph.style.left = `${((now - lo) / 4) * 100}%`
             cells.append(ph)
         }
@@ -371,6 +379,16 @@ function renderScore() {
         '<span><i class="k turn"></i>move or turn</span><span><i class="k hold"></i>hold</span>' +
         '<span><i class="k cut"></i>turn cut short</span><span><i class="k missing"></i>turn still to go</span><span><i class="k over"></i>ran over</span><span><i class="k ghost"></i>last run</span>'
     scoreEl.append(key)
+    scoreEl.scrollTop = keepScroll
+    // like a playback cursor: when the playhead moves to a bar that's out of view,
+    // scroll so it's near the top (only on a new bar, so students can still scroll)
+    if (playRow && playBar !== lastPlayBar) {
+        const top = playRow.offsetTop
+        const view = scoreEl.clientHeight
+        if (top < scoreEl.scrollTop || top + playRow.offsetHeight > scoreEl.scrollTop + view)
+            scoreEl.scrollTop = Math.max(0, top - playRow.offsetHeight)
+    }
+    if (playBar >= 0) lastPlayBar = playBar
 }
 
 /** Moves the playhead smoothly while the score is open and a dance is running */
