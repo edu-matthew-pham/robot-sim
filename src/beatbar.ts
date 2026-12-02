@@ -33,6 +33,8 @@ type Entry = {
     next?: number
     /** the turn was cut short to stay on the beat */
     cut?: boolean
+    /** for a turn cut short: how many beats the whole turn needed */
+    needBeats?: number
 }
 
 let el: HTMLElement
@@ -199,7 +201,10 @@ export function onMessage(msg: any, board = 0) {
             lastWarning = w
             cutSpin = { turns: msg.turns, counts: msg.counts }
             const cur = score[score.length - 1]
-            if (cur) cur.cut = true
+            if (cur) {
+                cur.cut = true
+                if (msg.turns !== 0.25) cur.needBeats = Math.round(msg.turns * msg.fullTurnMs) / countMs(msg.bpm)
+            }
             if (!mathsEl.open) mathsEl.classList.add("warn")
         }
         renderMaths()
@@ -264,7 +269,7 @@ function hue(name: string) {
     return h
 }
 
-type Piece = { from: number; to: number; kind: "turn" | "cut" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number }
+type Piece = { from: number; to: number; kind: "turn" | "cut" | "missing" | "move" | "hold" | "over" | "rest"; label?: string; title: string; ghost: boolean; h: number }
 
 /** Splits the entries into pieces: turn, hold, the rest of the move, and running over */
 function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
@@ -289,6 +294,9 @@ function pieces(entries: Entry[], ghost: boolean, upTo: number): Piece[] {
         } else {
             out.push({ ...base, from: e.start, to: Math.min(end, actualEnd), kind: e.cut ? "cut" : "move", label, title: title + (e.cut ? " (turn cut short)" : "") })
         }
+        // a turn cut short: the part it didn't get to do, as an outline past its last beat
+        if (e.cut && e.needBeats && e.needBeats > e.counts + 0.05)
+            out.push({ ...base, from: end, to: e.start + e.needBeats, kind: "missing", title: `${e.name}: the turn needed until here (${Math.ceil(e.needBeats - 1e-9)} counts)` })
         if (actualEnd > end + 0.05) out.push({ ...base, from: end, to: actualEnd, kind: "over", title: `${e.name}: ran over its ${e.counts} counts` })
     })
     return out
@@ -361,7 +369,7 @@ function renderScore() {
     key.className = "score-key"
     key.innerHTML =
         '<span><i class="k turn"></i>move or turn</span><span><i class="k hold"></i>hold</span>' +
-        '<span><i class="k cut"></i>turn cut short</span><span><i class="k over"></i>ran over</span><span><i class="k ghost"></i>last run</span>'
+        '<span><i class="k cut"></i>turn cut short</span><span><i class="k missing"></i>turn still to go</span><span><i class="k over"></i>ran over</span><span><i class="k ghost"></i>last run</span>'
     scoreEl.append(key)
 }
 
@@ -396,10 +404,9 @@ function turnWarning(m: { turns: number; counts: number; bpm: number; fullTurnMs
     const have = Math.round(m.counts * c)
     if (need <= have) return ""
     const name = move?.move ?? "turn"
-    if (m.turns === 0.25) return `${name}: each quarter turn needs ${need} ms but gets ${have} ms, so it's cut short. Give the box more counts.`
+    if (m.turns === 0.25) return `${name}: turns cut short. Give the box more counts`
     const needCounts = Math.ceil(need / c - 1e-9)
-    const exact = Math.abs(need / c - needCounts) < 1e-9
-    return `${name} needs ${need} ms ÷ ${c} = ${num(need / c)} counts${exact ? "" : ` → ${needCounts}`}. It has ${num(m.counts)}, so the turn is cut short.`
+    return `${name} cut short: needs ${needCounts} counts`
 }
 
 function renderMaths() {

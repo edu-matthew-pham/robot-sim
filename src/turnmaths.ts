@@ -33,9 +33,7 @@ let bpmOut: HTMLElement, countsOut: HTMLElement
 let turnBtns: HTMLButtonElement[] = []
 let svg: SVGSVGElement
 let sumEl: HTMLElement
-let noteEl: HTMLElement
 let resetBtn: HTMLButtonElement
-let warnEl: HTMLElement
 
 /** One count in ms, the way the extension works it out (whole ms) */
 export const countMs = (b: number) => Math.floor(60000 / b)
@@ -49,7 +47,7 @@ export function init(container: HTMLElement) {
 
     const empty = document.createElement("p")
     empty.className = "maths-empty"
-    empty.textContent = "Run your code to start from your own tempo and full-turn time. Until then: 120 bpm and a 1200 ms full turn."
+    empty.textContent = "Run your code to use your own numbers."
 
     const controls = document.createElement("div")
     controls.className = "tm-controls"
@@ -100,10 +98,6 @@ export function init(container: HTMLElement) {
 
     sumEl = document.createElement("div")
     sumEl.className = "tm-sum"
-    noteEl = document.createElement("p")
-    noteEl.className = "maths-note"
-    warnEl = document.createElement("p")
-    warnEl.className = "maths-warn"
     resetBtn = document.createElement("button")
     resetBtn.type = "button"
     resetBtn.className = "tm-reset"
@@ -114,7 +108,7 @@ export function init(container: HTMLElement) {
         draw()
     })
 
-    root.append(empty, controls, svg, sumEl, noteEl, resetBtn, warnEl)
+    root.append(empty, controls, svg, sumEl, resetBtn)
     draw()
 }
 
@@ -141,7 +135,6 @@ export function update(setup: Setup | undefined, lastWarning: string, spin?: { t
         }
     }
     root.classList.toggle("has-code", !!code)
-    warnEl.textContent = lastWarning ? `⚠ Last warning: ${lastWarning}` : ""
     draw()
 }
 
@@ -205,9 +198,5 @@ function draw() {
     sumEl.innerHTML =
         `<div>1 count = 60000 ÷ ${bpm} = <b>${c} ms</b></div>` +
         `<div>${turn.short} = ${turnSum}</div>` +
-        `<div>${need} ÷ ${c} = ${num(need / c)} → needs <b>${needCounts} count${needCounts === 1 ? "" : "s"}</b></div>` +
-        (fits
-            ? `<div class="tm-ok">✓ ${counts} count${counts === 1 ? "" : "s"} = ${have} ms: turn ${need} + hold ${have - need}</div>`
-            : `<div class="tm-bad">✗ ${counts} count${counts === 1 ? "" : "s"} = ${have} ms: cut short by ${need - have} ms</div>`)
-    noteEl.innerHTML = `Round <b>up</b>: a turn that doesn't fit is cut short. Full turn ${full} ms${code?.spinSpeed ? ` at ${code.spinSpeed}%` : ""}${code ? ", from your code" : ""}.`
+        `<div>${need} ÷ ${c} = ${num(need / c)} → round up: <b>${needCounts} count${needCounts === 1 ? "" : "s"}</b> ${fits ? '<span class="tm-ok">✓</span>' : '<span class="tm-bad">✗ cut short</span>'}</div>`
 }

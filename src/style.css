@@ -132,6 +132,11 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #score .score-row.phrase-end { border-color: #5a5562; }
 #app.expanded #score .score-playhead { background: #fff; }
 #score .score-span.cut { box-shadow: inset -4px 0 0 #d62828; }
+#score .score-span.missing {
+    background: transparent; border: none; border-bottom: 3px dashed #d62828; border-radius: 0; box-shadow: none;
+    top: auto; bottom: 0; height: 0; padding: 0; z-index: 1;
+}
+#score .score-key .k.missing { background: transparent; border-bottom: 3px dashed #d62828; height: 4px; border-radius: 0; }
 #score .score-key .k.cut { background: hsl(200 55% 45%); box-shadow: inset -4px 0 0 #d62828; }
 
 /* Turn maths (src/beatbar.ts) */
