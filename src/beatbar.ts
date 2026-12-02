@@ -18,6 +18,8 @@
  * beat ("turn" message tells us in advance); the beat bar warns with the sum.
  */
 
+import * as TurnMaths from "./turnmaths"
+
 type MoveMessage = { type: "move"; move: string; counts: number; bpm: number }
 
 /** One move in the score. Positions are in beats from the first beat of the run. */
@@ -59,6 +61,7 @@ let frame = 0
 let setup: { bpm: number; fullTurnMs: number; spinSpeed?: number } | undefined
 let warning = "" // for the move that is running
 let lastWarning = ""
+let cutSpin: { turns: number; counts: number } | undefined // the last spin cut short, shown on the board
 let mathsEl: HTMLDetailsElement
 let mathsBody: HTMLElement
 
@@ -94,6 +97,7 @@ export function init(container: HTMLElement) {
     sum.textContent = "Turn maths"
     mathsBody = document.createElement("div")
     mathsEl.append(sum, mathsBody)
+    TurnMaths.init(mathsBody)
     mathsEl.addEventListener("toggle", () => {
         if (mathsEl.open) mathsEl.classList.remove("warn")
     })
@@ -193,6 +197,7 @@ export function onMessage(msg: any, board = 0) {
         if (w) {
             warning = w
             lastWarning = w
+            cutSpin = { turns: msg.turns, counts: msg.counts }
             const cur = score[score.length - 1]
             if (cur) cur.cut = true
             if (!mathsEl.open) mathsEl.classList.add("warn")
@@ -378,10 +383,7 @@ function tick() {
 
 // --- turn maths -------------------------------------------------------------------
 
-/** One count in ms, the way the extension works it out (whole ms) */
-function countMs(b: number) {
-    return Math.floor(60000 / b)
-}
+const countMs = TurnMaths.countMs
 
 function num(x: number) {
     return (Math.round(x * 10) / 10).toString()
@@ -401,23 +403,6 @@ function turnWarning(m: { turns: number; counts: number; bpm: number; fullTurnMs
 }
 
 function renderMaths() {
-    if (!mathsBody) return
-    if (!setup || !setup.bpm || !setup.fullTurnMs) {
-        mathsBody.innerHTML = '<p class="maths-empty">Run your code: this uses the tempo and full-turn time from your Dance blocks.</p>'
-        return
-    }
-    const b = setup.bpm
-    const c = countMs(b)
-    const full = setup.fullTurnMs
-    const row = (name: string, turns: number) => {
-        const need = Math.round(turns * full)
-        const n = Math.ceil(need / c - 1e-9)
-        return `<tr><td>${name}</td><td>${need} ms ÷ ${c} = ${num(need / c)}</td><td><b>${n} count${n === 1 ? "" : "s"}</b></td></tr>`
-    }
-    mathsBody.innerHTML =
-        `<p>1 count = 60000 ÷ ${b} bpm = <b>${c} ms</b><br>Full turn = <b>${full} ms</b>${setup.spinSpeed ? ` at ${setup.spinSpeed}%` : ""}</p>` +
-        `<table><tr><th>Spin</th><th>turn ÷ 1 count</th><th>needs</th></tr>` +
-        row("pivot (½ turn)", 0.5) + row("full turn", 1) + row("twirl (2 turns)", 2) +
-        `</table><p class="maths-note">Round <b>up</b>: a turn that doesn't fit is cut short. Spare counts become a hold.</p>` +
-        (lastWarning ? `<p class="maths-warn">⚠ Last warning: ${lastWarning}</p>` : "")
+    TurnMaths.update(setup, lastWarning, cutSpin)
+    cutSpin = undefined
 }
