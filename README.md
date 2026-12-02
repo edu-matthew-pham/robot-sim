@@ -26,7 +26,9 @@ counts, each Dance move as a span, spins split into turn and hold, moves that ra
 over in red. It records from the robot-dance extension's messages (v0.6.0+ for
 turn and hold); the last run stays faded until the next run replaces it.
 
-**Turn maths** (under the score) works out how many counts each spin needs from the
+**Turn maths** (under the score) is a small board: the beats as boxes, the turn as a
+bar over them (same length at any tempo), the hold or the cut-short part, and the sum
+beside it, with sliders for tempo, counts and the kind of spin. It starts from the
 code's own tempo and full-turn time. When a spin doesn't have enough counts,
 robot-dance v0.6.0 cuts the turn short to stay on the beat; the beat bar warns with
 the sum, the score marks the turn with a red edge, and Turn maths is flagged.

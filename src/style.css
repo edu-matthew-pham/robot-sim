@@ -100,7 +100,7 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #beat-bar .score-toggle { background: #2a2630; border-color: #4a4552; color: #ccc; }
 
 /* Score: the routine as it ran, one row per bar of 4 (src/beatbar.ts) */
-#score { flex: none; font-size: 11px; color: #444; max-height: 320px; overflow-y: auto; }
+#score { position: relative; flex: none; font-size: 11px; color: #444; max-height: 320px; overflow-y: auto; }
 #score[hidden] { display: none; }
 #score .score-empty { color: #999; font-style: italic; padding: 4px 0; }
 #score .score-row { display: flex; align-items: stretch; gap: 6px; height: 24px; }
@@ -132,6 +132,11 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #score .score-row.phrase-end { border-color: #5a5562; }
 #app.expanded #score .score-playhead { background: #fff; }
 #score .score-span.cut { box-shadow: inset -4px 0 0 #d62828; }
+#score .score-span.missing {
+    background: transparent; border: none; border-bottom: 3px dashed #d62828; border-radius: 0; box-shadow: none;
+    top: auto; bottom: 0; height: 0; padding: 0; z-index: 1;
+}
+#score .score-key .k.missing { background: transparent; border-bottom: 3px dashed #d62828; height: 4px; border-radius: 0; }
 #score .score-key .k.cut { background: hsl(200 55% 45%); box-shadow: inset -4px 0 0 #d62828; }
 
 /* Turn maths (src/beatbar.ts) */
@@ -140,9 +145,36 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #turn-maths.warn summary { color: #c1121f; }
 #turn-maths.warn summary::after { content: " \26A0  a spin was cut short"; font-weight: 400; }
 #turn-maths p { margin: 4px 0; }
-#turn-maths table { border-collapse: collapse; margin: 4px 0; }
-#turn-maths th, #turn-maths td { text-align: left; padding: 2px 10px 2px 0; font-variant-numeric: tabular-nums; }
-#turn-maths th { color: #777; font-weight: 400; }
+#turn-maths .maths-empty { display: block; }
+#turn-maths .tm.has-code .maths-empty { display: none; }
+#turn-maths .tm-controls { display: grid; gap: 4px; margin: 6px 0; }
+#turn-maths .tm-controls label, #turn-maths .tm-turns { display: grid; grid-template-columns: 56px 1fr 64px; align-items: center; gap: 8px; }
+#turn-maths .tm-controls b { font-variant-numeric: tabular-nums; }
+#turn-maths .tm-turns { grid-template-columns: 56px repeat(3, auto) 1fr; }
+#turn-maths .tm-turns button, #turn-maths .tm-reset {
+    font-size: 11px; padding: 2px 8px; border: 1px solid #c9d1d8; border-radius: 12px; background: #fff; color: #444; cursor: pointer;
+}
+#turn-maths .tm-turns button[aria-pressed="true"] { background: #1f7a99; border-color: #1f7a99; color: #fff; }
+#turn-maths .tm-reset[hidden] { display: none; }
+#turn-maths .tm-picture { width: 100%; height: auto; display: block; margin: 4px 0; }
+#turn-maths .tm-label { font-size: 9px; fill: #888; }
+#turn-maths .tm-beat { fill: #f06aa8; }
+#turn-maths .tm-beat.one { fill: #e6007e; }
+#turn-maths .tm-beat-text { font-size: 9px; fill: #fff; font-weight: 700; text-anchor: middle; }
+#turn-maths .tm-end { stroke: #333; stroke-dasharray: 3 3; }
+#turn-maths .tm-turn { fill: #1f7a99; }
+#turn-maths .tm-hold { fill: #a9d6e5; }
+#turn-maths .tm-cut { fill: #d62828; opacity: 0.85; }
+#turn-maths .tm-bar-text { font-size: 10px; fill: #fff; font-weight: 700; }
+#turn-maths .tm-hold-text { font-size: 10px; fill: #234; }
+#turn-maths .tm-sum { font-variant-numeric: tabular-nums; line-height: 1.6; }
+#turn-maths .tm-ok { color: #1b7f3b; font-weight: 600; }
+#turn-maths .tm-bad { color: #c1121f; font-weight: 600; }
+#turn-maths .maths-warn:empty { display: none; }
+#app.expanded #turn-maths .tm-turns button, #app.expanded #turn-maths .tm-reset { background: #2a2630; border-color: #4a4552; color: #ccc; }
+#app.expanded #turn-maths .tm-turns button[aria-pressed="true"] { background: #1f7a99; color: #fff; }
+#app.expanded #turn-maths .tm-end { stroke: #ccc; }
+#app.expanded #turn-maths .tm-hold-text { fill: #123; }
 #turn-maths .maths-empty, #turn-maths .maths-note { color: #888; }
 #turn-maths .maths-warn { color: #c1121f; }
 #app.expanded #turn-maths { grid-column: 2; color: #ccc; }
