@@ -14,6 +14,8 @@
  */
 
 type Setup = { bpm: number; fullTurnMs: number; spinSpeed?: number }
+/** One spin as the robot ran it */
+export type Spin = { turns: number; counts: number; bpm: number; fullTurnMs: number }
 
 const TURNS: { name: string; short: string; turns: number }[] = [
     { name: "pivot (½ turn)", short: "pivot", turns: 0.5 },
@@ -27,6 +29,7 @@ let bpm = 120
 let counts = 2
 let turnIndex = 0
 let touched = false // the student has moved a slider since the code last ran
+let shownFull: number | undefined // full-turn time of a spin clicked in the Score
 
 let bpmIn: HTMLInputElement, countsIn: HTMLInputElement
 let bpmOut: HTMLElement, countsOut: HTMLElement
@@ -104,6 +107,7 @@ export function init(container: HTMLElement) {
     resetBtn.textContent = "Back to my code's numbers"
     resetBtn.addEventListener("click", () => {
         touched = false
+        shownFull = undefined
         fromCode()
         draw()
     })
@@ -121,11 +125,26 @@ function fromCode() {
  * ("turn" message): show that spin. Sliders the student moved are kept until the
  * code changes the numbers again.
  */
+/** A spin clicked in the Score: load its real numbers (this resets any slider changes) */
+export function show(spin: Spin) {
+    if (!root) return
+    const i = TURNS.findIndex((t) => t.turns === spin.turns)
+    if (i >= 0) turnIndex = i
+    counts = Math.max(1, Math.min(8, Math.round(spin.counts)))
+    bpm = spin.bpm
+    shownFull = spin.fullTurnMs
+    touched = true // keep showing this spin until the code's numbers change
+    draw()
+}
+
 export function update(setup: Setup | undefined, lastWarning: string, spin?: { turns: number; counts: number }) {
     if (!root) return
     const changed = !code || !setup || setup.bpm !== code.bpm || setup.fullTurnMs !== code.fullTurnMs
     code = setup ? { ...setup } : undefined
-    if (changed) touched = false
+    if (changed) {
+        touched = false
+        shownFull = undefined
+    }
     if (!touched) fromCode()
     if (spin) {
         const i = TURNS.findIndex((t) => t.turns === spin.turns)
@@ -140,7 +159,7 @@ export function update(setup: Setup | undefined, lastWarning: string, spin?: { t
 
 function draw() {
     if (!root) return
-    const full = code?.fullTurnMs || 1200
+    const full = shownFull || code?.fullTurnMs || 1200
     const turn = TURNS[turnIndex]
     const c = countMs(bpm)
     const need = Math.round(turn.turns * full)
@@ -173,7 +192,7 @@ function draw() {
     for (let i = 0; i < counts; i++) {
         const x0 = px(i * c), x1 = px((i + 1) * c)
         parts.push(`<rect x="${x0}" y="16" width="${Math.max(1, x1 - x0 - 2)}" height="22" rx="3" class="tm-beat${i % 4 === 0 ? " one" : ""}"/>`)
-        if (x1 - x0 > 26) parts.push(`<text x="${(x0 + x1) / 2 - 1}" y="31" class="tm-beat-text">${(i % 4) + 1} · ${c} ms</text>`)
+        if (x1 - x0 > 64) parts.push(`<text x="${(x0 + x1) / 2 - 1}" y="31" class="tm-beat-text">${(i % 4) + 1} · ${c} ms</text>`)
         else if (x1 - x0 > 10) parts.push(`<text x="${(x0 + x1) / 2 - 1}" y="31" class="tm-beat-text">${(i % 4) + 1}</text>`)
     }
     // end of the counts
