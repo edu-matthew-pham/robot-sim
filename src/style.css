@@ -92,6 +92,61 @@ body { font: 13px/1.4 "Segoe UI", system-ui, sans-serif; background: #e9eef2; co
 #app.expanded #beat-bar { grid-column: 2; color: #ddd; }
 #app.expanded #beat-bar .beat-dots span { background: #3a3542; color: #aaa; }
 #app.expanded #beat-bar .beat-dots span.on { background: #e6007e; color: #fff; }
+#beat-bar .score-toggle {
+    margin-left: auto; font-size: 11px; padding: 2px 8px; border: 1px solid #c9d1d8; border-radius: 4px;
+    background: #fff; color: #444; cursor: pointer; flex: none;
+}
+#beat-bar .score-toggle:hover { background: #f3f5f7; }
+#app.expanded #beat-bar .score-toggle { background: #2a2630; border-color: #4a4552; color: #ccc; }
+
+/* Score: the routine as it ran, one row per bar of 4 (src/beatbar.ts) */
+#score { flex: none; font-size: 11px; color: #444; max-height: 320px; overflow-y: auto; }
+#score[hidden] { display: none; }
+#score .score-empty { color: #999; font-style: italic; padding: 4px 0; }
+#score .score-row { display: flex; align-items: stretch; gap: 6px; height: 24px; }
+#score .score-row.phrase-end { border-bottom: 2px solid #9aa4ad; margin-bottom: 3px; }
+#score .score-bar { width: 22px; flex: none; text-align: right; color: #999; align-self: center; font-variant-numeric: tabular-nums; }
+#score .score-cells { position: relative; flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+#score .score-cells > span { border-left: 1px solid #dde2e6; }
+#score .score-cells > span:last-of-type { border-right: 1px solid #dde2e6; }
+#score .score-head { height: 16px; }
+#score .score-head .score-cells > span { border: none; text-align: left; padding-left: 3px; color: #999; }
+#score .score-span {
+    position: absolute; top: 3px; bottom: 3px; border-radius: 3px; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; padding: 0 4px; line-height: 18px; color: #fff; font-weight: 600;
+    background: hsl(var(--h, 0) 55% 45%); box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+#score .score-span.hold { background: hsl(var(--h, 0) 55% 82%); color: #333; }
+#score .score-span.rest { background: #d8dde2; color: #666; font-weight: 400; }
+#score .score-span.over { background: repeating-linear-gradient(135deg, #d62828 0 4px, #f08080 4px 8px); }
+#score .score-span.ghost { opacity: 0.35; }
+#score .score-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #111; pointer-events: none; }
+#score .score-key { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; color: #777; }
+#score .score-key .k { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+#score .score-key .k.turn { background: hsl(200 55% 45%); }
+#score .score-key .k.hold { background: hsl(200 55% 82%); }
+#score .score-key .k.over { background: repeating-linear-gradient(135deg, #d62828 0 3px, #f08080 3px 6px); }
+#score .score-key .k.ghost { background: hsl(200 55% 45%); opacity: 0.35; }
+#app.expanded #score { grid-column: 2; color: #ccc; }
+#app.expanded #score .score-cells > span { border-color: #3a3542; }
+#app.expanded #score .score-row.phrase-end { border-color: #5a5562; }
+#app.expanded #score .score-playhead { background: #fff; }
+#score .score-span.cut { box-shadow: inset -4px 0 0 #d62828; }
+#score .score-key .k.cut { background: hsl(200 55% 45%); box-shadow: inset -4px 0 0 #d62828; }
+
+/* Turn maths (src/beatbar.ts) */
+#turn-maths { flex: none; font-size: 12px; color: #444; }
+#turn-maths summary { cursor: pointer; font-weight: 600; color: #333; }
+#turn-maths.warn summary { color: #c1121f; }
+#turn-maths.warn summary::after { content: " \26A0  a spin was cut short"; font-weight: 400; }
+#turn-maths p { margin: 4px 0; }
+#turn-maths table { border-collapse: collapse; margin: 4px 0; }
+#turn-maths th, #turn-maths td { text-align: left; padding: 2px 10px 2px 0; font-variant-numeric: tabular-nums; }
+#turn-maths th { color: #777; font-weight: 400; }
+#turn-maths .maths-empty, #turn-maths .maths-note { color: #888; }
+#turn-maths .maths-warn { color: #c1121f; }
+#app.expanded #turn-maths { grid-column: 2; color: #ccc; }
+#app.expanded #turn-maths summary { color: #ddd; }
 
 /* Tutorials menu (src/tutorials.ts) */
 #tutorials { font-size: 12px; color: #555; flex: none; }
