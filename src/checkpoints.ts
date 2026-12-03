@@ -51,6 +51,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
     return e
 }
 
+/** Paper steps that come before a tutorial: noted here, with answers kept in the teacher guide */
+const PAPER_NOTES: Record<string, string> = {
+    "moves-to-the-beat": "Paper warm-up first: act out a spin and its hold, then work out beat times on paper. Answers are in the teacher guide.",
+}
+
 async function main() {
     const list = document.getElementById("list")!
     const status = document.getElementById("status")!
@@ -58,6 +63,8 @@ async function main() {
     for (const t of TUTORIALS) {
         const section = el("section", {}, el("h2", {}, t.title, el("a", { href: `./?tutorial=${encodeURIComponent(`${BASE}/${t.slug}.md`)}` }, "open the tutorial")))
         list.append(section)
+        const note = PAPER_NOTES[t.slug]
+        if (note) section.append(el("p", { className: "cp-paper" }, note))
         try {
             const res = await fetch(`${BASE}/${t.slug}.md`, { cache: "no-store" })
             if (!res.ok) throw new Error(`${res.status}`)
