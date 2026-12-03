@@ -9,7 +9,8 @@ const BASE = "https://raw.githubusercontent.com/edu-matthew-pham/robot-dance/mai
 export const TUTORIALS: { slug: string; title: string; summary: string }[] = [
     { slug: "sample-routine", title: "Sample dance routine", summary: "Watch a finished routine and try changing it" },
     { slug: "robot-moves", title: "Robot moves", summary: "Drive, spin and find your full turn" },
-    { slug: "moves-to-the-beat", title: "Moves to the beat", summary: "Tempo by hand, then the Dance blocks" },
+    { slug: "moves-to-the-beat", title: "Moves to the beat", summary: "Time moves to a beat by hand" },
+    { slug: "dance-blocks", title: "The Dance blocks", summary: "Moves in counts, the Score and turn maths" },
     { slug: "conductor", title: "Conductor", summary: "Music and a start cue, by radio" },
     { slug: "your-own-music", title: "Write your own music", summary: "Your own tune, with moves for each phrase" },
     { slug: "arms-lights-own-moves", title: "Arms, lights and custom moves", summary: "Servo arms, lights, changing and combining moves" },
